@@ -3,12 +3,22 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/icons";
 import { getSession } from "@/lib/auth";
+import { googleConfig } from "@/lib/google";
 import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = { title: "Log in" };
 
-export default async function LoginPage() {
+const GOOGLE_ERRORS: Record<string, string> = {
+  no_account: "This Google account isn't connected to a RiadPass manager. Log in with your email and password, then connect Google from your account page.",
+  cancelled: "Google sign-in was cancelled.",
+  expired: "That took too long. Try again.",
+  failed: "Google didn't confirm your account. Try again.",
+  unavailable: "Google sign-in isn't set up on this site yet.",
+};
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ google?: string }> }) {
   if (await getSession()) redirect("/app");
+  const { google } = await searchParams;
   return (
     <div className="auth">
       <div className="auth-photo">
@@ -22,7 +32,7 @@ export default async function LoginPage() {
         </p>
       </div>
       <div className="auth-main">
-        <LoginForm />
+        <LoginForm googleEnabled={googleConfig() !== null} googleError={google ? GOOGLE_ERRORS[google] : undefined} />
       </div>
     </div>
   );

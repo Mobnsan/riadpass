@@ -21,6 +21,7 @@ export default defineConfig({
         dev: { connectionString: process.env.LOCAL_APP_DATABASE_URL },
       }),
       SESSION_SECRET: bindings.secret(),
+      ...(process.env.GOOGLE_CLIENT_ID ? { GOOGLE_CLIENT_ID: bindings.secret(), GOOGLE_CLIENT_SECRET: bindings.secret() } : {}),
     },
   }),
 });

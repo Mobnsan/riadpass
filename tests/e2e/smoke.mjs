@@ -252,6 +252,77 @@ async function isolation(browser) {
   await context.close();
 }
 
+async function staffLogin(page, email) {
+  await page.goto(`${BASE}/login`);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("riadpass-demo");
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await page.waitForURL(`${BASE}/app`, { waitUntil: "commit" });
+}
+
+async function googleSignIn(browser) {
+  console.log("Google sign-in for managers");
+  const context = await browser.newContext({ ...devices["iPhone 13"], locale: "en-GB" });
+  const page = await context.newPage();
+  await page.goto(`${BASE}/login`);
+  const button = page.getByTestId("google-login");
+  if (!(await button.count())) {
+    check("login works without Google set up", await page.getByLabel("Email").isVisible());
+    await context.close();
+    return;
+  }
+  check("login page offers Google", await button.isVisible());
+  let seen = null;
+  let reply = () => ({});
+  await context.route(/\/auth\/google(\?.*)?$/, async (route) => {
+    const response = await route.fetch({ maxRedirects: 0 });
+    seen = new URL(response.headers().location);
+    const back = new URL(`${BASE}/auth/google/callback`);
+    for (const [key, value] of Object.entries(reply(seen))) back.searchParams.set(key, value);
+    await route.fulfill({ status: 302, headers: { ...response.headers(), location: back.toString() } });
+  });
+
+  reply = (u) => ({ state: u.searchParams.get("state"), error: "access_denied" });
+  await button.click();
+  await page.waitForURL(/google=cancelled/);
+  const params = seen.searchParams;
+  check("Google request uses PKCE, state and nonce", params.get("code_challenge_method") === "S256" && !!params.get("code_challenge") && !!params.get("state") && !!params.get("nonce"));
+  check("Google sends people back to the callback", params.get("redirect_uri") === `${BASE}/auth/google/callback`);
+  check("cancelled Google sign-in is explained", await page.getByTestId("google-error").getByText("cancelled").isVisible());
+  await shot(page, "login-google");
+
+  reply = () => ({ state: "forged-state", code: "x" });
+  await page.getByTestId("google-login").click();
+  await page.waitForURL(/google=expired/);
+  check("forged Google state is rejected", page.url().includes("google=expired"));
+
+  reply = (u) => ({ state: u.searchParams.get("state"), code: "made-up-code" });
+  await page.getByTestId("google-login").click();
+  await page.waitForURL(/google=failed/, { timeout: 30000 });
+  check("a code Google never issued does not log in", (await context.cookies()).every((c) => c.name !== "rp_session"));
+
+  await staffLogin(page, "karim@dar-zitoun.test");
+  await page.goto(`${BASE}/app/account`);
+  check("manager sees the Google card", await page.getByTestId("google-card").getByText("Not connected yet").isVisible());
+  await noHorizontalScroll(page, "phone account");
+  await shot(page, "account-manager");
+  reply = (u) => ({ state: u.searchParams.get("state"), error: "access_denied" });
+  await page.getByRole("link", { name: "Connect Google" }).click();
+  await page.waitForURL(/\/app\/account\?google=cancelled/);
+  check("cancelled connection returns to the account page", await page.getByText("Nothing was changed").isVisible());
+  await context.close();
+
+  const staff = await browser.newContext({ locale: "en-GB" });
+  const desk = await staff.newPage();
+  await staffLogin(desk, "salma@dar-zitoun.test");
+  await desk.getByRole("link", { name: "Your account" }).first().click();
+  await desk.waitForURL(/\/app\/account/);
+  check("receptionist is told Google is for managers", await desk.getByText("Available to managers").isVisible());
+  await desk.goto(`${BASE}/auth/google?mode=link`);
+  check("receptionist cannot start a Google connection", desk.url().includes("google=managers_only"));
+  await staff.close();
+}
+
 async function publicPages(browser) {
   console.log("Public pages");
   for (const [vp, label] of [[{ width: 390, height: 844 }, "phone"], [{ width: 1280, height: 900 }, "desktop"]]) {
@@ -289,6 +360,7 @@ try {
   await reception(browser, reference, { width: 390, height: 844 }, "phone");
   await reception(browser, reference, { width: 820, height: 1180 }, "tablet");
   await isolation(browser);
+  await googleSignIn(browser);
   await publicPages(browser);
 } catch (err) {
   failures.push(String(err?.stack ?? err));
