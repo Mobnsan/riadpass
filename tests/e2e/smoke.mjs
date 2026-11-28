@@ -327,7 +327,7 @@ async function publicPages(browser) {
   console.log("Public pages");
   for (const [vp, label] of [[{ width: 390, height: 844 }, "phone"], [{ width: 1280, height: 900 }, "desktop"]]) {
     const page = await browser.newPage({ viewport: vp });
-    for (const path of ["/", "/privacy", "/login"]) {
+    for (const path of ["/", "/privacy", "/terms", "/login"]) {
       await page.goto(`${BASE}${path}`);
       await noHorizontalScroll(page, `${label} ${path}`);
     }

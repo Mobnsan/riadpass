@@ -69,7 +69,7 @@ export default function HomePage() {
       <footer className="mt-10 rounded-t-[32px] bg-[var(--ink)] py-10 text-[13.5px] text-[#B5B7AE]">
         <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-5 px-4 sm:px-6">
           <Logo variant="light" className="text-white" />
-          <div className="flex gap-6"><Link href="/privacy" style={{ color: "#F2F1ED" }}>Privacy</Link><Link href="/login" style={{ color: "#F2F1ED" }}>Log in</Link></div>
+          <div className="flex gap-6"><Link href="/privacy" style={{ color: "#F2F1ED" }}>Privacy</Link><Link href="/terms" style={{ color: "#F2F1ED" }}>Terms</Link><Link href="/login" style={{ color: "#F2F1ED" }}>Log in</Link></div>
           <span>Made in Marrakech</span>
         </div>
       </footer>

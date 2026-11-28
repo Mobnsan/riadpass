@@ -1,39 +1,33 @@
-import Link from "next/link";
-import { Logo } from "@/components/icons";
+import { LegalPage } from "@/components/legal";
 
 export const metadata = { title: "Privacy" };
 
-const SECTIONS = [
-  {
-    title: "What we store",
-    body: "Only the fields of the official individual guest form: name, sex, date and place of birth, nationality, residence, document type and number, dates of stay, number of children, occupation, purpose of stay, how the stay was booked, and the signature. We never store a photo of an ID card or passport: it is read on the guest's phone and discarded.",
-  },
-  { title: "Why", body: "Moroccan law requires accommodation providers to record every guest and to declare stays to the authorities (STDN). That is the only use of this data." },
-  { title: "How long", body: "Guest forms are kept for one year after departure, then deleted." },
-  { title: "Who is responsible", body: "The riad or guest house is the data controller. RiadPass processes the data on its behalf and only on its instructions." },
-  { title: "Your rights", body: "Under Law 09-08 you can ask to see, correct or object to the use of your data, at the riad's reception." },
-];
-
 export default function PrivacyPage() {
   return (
-    <div className="site">
-      <nav className="mx-auto flex max-w-[1160px] items-center gap-3 px-4 py-5 sm:px-6">
-        <Link href="/" className="no-underline" style={{ color: "var(--ink)" }}><Logo /></Link>
-      </nav>
-      <main className="mx-auto max-w-[1160px] px-4 pb-16 sm:px-6">
-        <div className="mb-9 rounded-[32px] bg-[var(--green)] px-7 py-10 text-white sm:px-12">
-          <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.035em] sm:text-[42px]">Privacy and data protection</h1>
-          <p className="mt-2 max-w-[560px] opacity-80">What we store, why, for how long, and your rights under Law 09-08.</p>
-        </div>
-        <article className="flex max-w-[680px] flex-col gap-3.5 text-[15px] leading-[1.75] text-[#3A3C35]">
-          {SECTIONS.map((s) => (
-            <section key={s.title}>
-              <h2 className="mt-3 text-[20px] font-semibold tracking-[-0.015em] text-[var(--ink)]">{s.title}</h2>
-              <p>{s.body}</p>
-            </section>
-          ))}
-        </article>
-      </main>
-    </div>
+    <LegalPage
+      title="Privacy and data protection"
+      intro="What we store, why, for how long, and your rights under Law 09-08."
+      updated="28 November 2026"
+      sections={[
+        {
+          title: "Guests: what we store",
+          body: "Only the fields of the official individual guest form: name, sex, date and place of birth, nationality, residence, document type and number, dates of stay, number of children, occupation, purpose of stay, how the stay was booked, and the signature. We never store a photo of an ID card or passport: it is read on the guest's phone and discarded.",
+        },
+        { title: "Why", body: "Moroccan law requires accommodation providers to record every guest and to declare stays to the authorities (STDN). That is the only use of guest data." },
+        { title: "How long", body: "Guest forms are kept for one year after departure, then deleted." },
+        { title: "Who is responsible", body: "The riad or guest house is the data controller for its guests. RiadPass processes guest data on its behalf and only on its instructions." },
+        {
+          title: "Staff accounts and Google sign-in",
+          body: [
+            "For staff we store a name, email address, role, and either a password (stored only as a one-way hash) or a link to a Google account.",
+            "When a manager signs in with Google, RiadPass receives only their Google account ID, name and email address, and the fact that Google has verified that email. We ask for nothing else: no contacts, files, calendar or other Google data.",
+            "We use this information only to let that person sign in to RiadPass. It is not shared, sold, used for advertising, or used to train any AI model.",
+            "A manager can disconnect Google at any time from their account page, which deletes the link to their Google account. They can also remove RiadPass's access at myaccount.google.com.",
+          ],
+        },
+        { title: "Cookies", body: "RiadPass uses one cookie to keep staff signed in, and a short-lived one during Google sign-in. There are no advertising or tracking cookies." },
+        { title: "Your rights", body: "Under Law 09-08 you can ask to see, correct or object to the use of your data. Guests can ask at the riad's reception; staff can ask their manager." },
+      ]}
+    />
   );
 }
