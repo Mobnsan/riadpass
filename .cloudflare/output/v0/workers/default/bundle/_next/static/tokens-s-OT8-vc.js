@@ -1,0 +1,2 @@
+import{createHash as e,randomBytes as t,randomInt as n}from"node:crypto";function r(){return t(18).toString(`base64url`)}function i(e){return`${e.normalize(`NFD`).replace(/[^A-Za-z\s]/g,``).split(/\s+/).filter(e=>e.length>1&&![`riad`,`the`,`hotel`,`maison`,`la`,`le`].includes(e.toLowerCase())).map(e=>e[0].toUpperCase()).join(``).padEnd(2,`R`).slice(0,2)}-${n(1e3,1e4)}`}function a(t,n){return e(`sha256`).update(`${n}:${t}`).digest(`hex`).slice(0,32)}export{r as n,i as r,a as t};
+//# sourceMappingURL=tokens-s-OT8-vc.js.map

@@ -35,8 +35,9 @@ Requirements: Node.js 20+, PostgreSQL 14+.
 
 ```bash
 npm install
-cp .env.example .env.local
 ```
+
+Create a `.env.local` file (git ignores it) with `DATABASE_URL` (app role), `MIGRATION_DATABASE_URL` (owner role), `SESSION_SECRET` (at least 32 random characters) and `APP_URL`.
 
 Create the database and two roles (the owner runs migrations, the app role is the one the website uses and is subject to row-level security):
 

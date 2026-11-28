@@ -1,0 +1,233 @@
+{
+  "_B06jij1Z.js": {
+    "file": "_next/static/chunks/B06jij1Z.js",
+    "name": "vinext",
+    "imports": [
+      "_DtTBBxMa.js",
+      "_CpKvASN0.js"
+    ],
+    "dynamicImports": [
+      "node_modules/vinext/dist/shims/internal/hybrid-client-route-owner.js",
+      "_B06jij1Z.js"
+    ]
+  },
+  "_BkGL-az7.js": {
+    "file": "_next/static/chunks/BkGL-az7.js",
+    "name": "domain"
+  },
+  "_CaPL8NY2.js": {
+    "file": "_next/static/chunks/CaPL8NY2.js",
+    "name": "link",
+    "imports": [
+      "_DtTBBxMa.js",
+      "_B06jij1Z.js",
+      "_CpKvASN0.js"
+    ],
+    "dynamicImports": [
+      "_B06jij1Z.js"
+    ]
+  },
+  "_CpKvASN0.js": {
+    "file": "_next/static/chunks/CpKvASN0.js",
+    "name": "framework",
+    "imports": [
+      "_DtTBBxMa.js"
+    ]
+  },
+  "_DIae99Gc.js": {
+    "file": "_next/static/chunks/DIae99Gc.js",
+    "name": "browser",
+    "imports": [
+      "_DtTBBxMa.js",
+      "_CpKvASN0.js"
+    ]
+  },
+  "_DSI4yOr_.js": {
+    "file": "_next/static/chunks/DSI4yOr_.js",
+    "name": "icons",
+    "imports": [
+      "_CpKvASN0.js"
+    ]
+  },
+  "_Dqu0uFDo.js": {
+    "file": "_next/static/chunks/Dqu0uFDo.js",
+    "name": "actions",
+    "imports": [
+      "_DIae99Gc.js"
+    ]
+  },
+  "_DtTBBxMa.js": {
+    "file": "_next/static/chunks/DtTBBxMa.js",
+    "name": "rolldown-runtime"
+  },
+  "node_modules/tesseract.js/src/index.js": {
+    "file": "_next/static/chunks/LszknhHK.js",
+    "name": "src",
+    "src": "node_modules/tesseract.js/src/index.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_DtTBBxMa.js"
+    ]
+  },
+  "node_modules/vinext/dist/server/app-browser-server-action-client.js": {
+    "file": "_next/static/chunks/DH7xF6mp.js",
+    "name": "app-browser-server-action-client",
+    "src": "node_modules/vinext/dist/server/app-browser-server-action-client.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_B06jij1Z.js",
+      "_DIae99Gc.js",
+      "virtual:vinext-app-browser-entry"
+    ]
+  },
+  "node_modules/vinext/dist/shims/internal/hybrid-client-route-owner.js": {
+    "file": "_next/static/chunks/CsHNRTBb.js",
+    "name": "hybrid-client-route-owner",
+    "src": "node_modules/vinext/dist/shims/internal/hybrid-client-route-owner.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_B06jij1Z.js"
+    ]
+  },
+  "virtual:vinext-app-browser-entry": {
+    "file": "_next/static/chunks/UbVcl44Q.js",
+    "name": "index",
+    "src": "virtual:vinext-app-browser-entry",
+    "isEntry": true,
+    "imports": [
+      "_DtTBBxMa.js",
+      "_CpKvASN0.js",
+      "_B06jij1Z.js",
+      "_DIae99Gc.js"
+    ],
+    "dynamicImports": [
+      "node_modules/vinext/dist/server/app-browser-server-action-client.js",
+      "virtual:vinext-app-route-manifest"
+    ]
+  },
+  "virtual:vinext-app-route-manifest": {
+    "file": "_next/static/chunks/BwumruLM.js",
+    "name": "_virtual_vinext-app-route-manifest",
+    "src": "virtual:vinext-app-route-manifest",
+    "isDynamicEntry": true
+  },
+  "virtual:vinext-client-reference-chunks": {
+    "file": "_next/static/chunks/CN_S915d.js",
+    "name": "_virtual_vinext-client-reference-chunks",
+    "src": "virtual:vinext-client-reference-chunks",
+    "isEntry": true,
+    "imports": [
+      "_B06jij1Z.js"
+    ],
+    "dynamicImports": [
+      "virtual:vinext-client-reference-module/15c18cfaeeff/layout-segment-context",
+      "virtual:vinext-client-reference-module/3fedd586769d/parts",
+      "virtual:vinext-client-reference-module/70e73a01c181/LoginForm",
+      "virtual:vinext-client-reference-module/803b96b6ff05/CheckinFlow",
+      "virtual:vinext-client-reference-module/8abbb0741763/Nav",
+      "virtual:vinext-client-reference-module/9cfb4565a52e/PrintButton",
+      "virtual:vinext-client-reference-module/a17f18b01ea4/panels",
+      "virtual:vinext-client-reference-module/c2747888630f/link"
+    ]
+  },
+  "virtual:vinext-client-reference-module/15c18cfaeeff/layout-segment-context": {
+    "file": "_next/static/chunks/c5FesyyE.js",
+    "name": "layout-segment-context",
+    "src": "virtual:vinext-client-reference-module/15c18cfaeeff/layout-segment-context",
+    "isDynamicEntry": true,
+    "imports": [
+      "_DtTBBxMa.js",
+      "_B06jij1Z.js",
+      "_CpKvASN0.js"
+    ]
+  },
+  "virtual:vinext-client-reference-module/3fedd586769d/parts": {
+    "file": "_next/static/chunks/C6MVBP3G.js",
+    "name": "parts",
+    "src": "virtual:vinext-client-reference-module/3fedd586769d/parts",
+    "isDynamicEntry": true,
+    "imports": [
+      "_DtTBBxMa.js",
+      "_B06jij1Z.js",
+      "_CpKvASN0.js",
+      "_DSI4yOr_.js",
+      "_Dqu0uFDo.js"
+    ]
+  },
+  "virtual:vinext-client-reference-module/70e73a01c181/LoginForm": {
+    "file": "_next/static/chunks/B4PQJaEg.js",
+    "name": "LoginForm",
+    "src": "virtual:vinext-client-reference-module/70e73a01c181/LoginForm",
+    "isDynamicEntry": true,
+    "imports": [
+      "_DtTBBxMa.js",
+      "_B06jij1Z.js",
+      "_CpKvASN0.js",
+      "_DIae99Gc.js"
+    ]
+  },
+  "virtual:vinext-client-reference-module/803b96b6ff05/CheckinFlow": {
+    "file": "_next/static/chunks/XvJYzUrY.js",
+    "name": "CheckinFlow",
+    "src": "virtual:vinext-client-reference-module/803b96b6ff05/CheckinFlow",
+    "isDynamicEntry": true,
+    "imports": [
+      "_DtTBBxMa.js",
+      "_B06jij1Z.js",
+      "_CpKvASN0.js",
+      "_DSI4yOr_.js",
+      "_BkGL-az7.js"
+    ],
+    "dynamicImports": [
+      "node_modules/tesseract.js/src/index.js"
+    ]
+  },
+  "virtual:vinext-client-reference-module/8abbb0741763/Nav": {
+    "file": "_next/static/chunks/BJg8q3sw.js",
+    "name": "Nav",
+    "src": "virtual:vinext-client-reference-module/8abbb0741763/Nav",
+    "isDynamicEntry": true,
+    "imports": [
+      "_B06jij1Z.js",
+      "_CaPL8NY2.js",
+      "_DSI4yOr_.js",
+      "_CpKvASN0.js"
+    ]
+  },
+  "virtual:vinext-client-reference-module/9cfb4565a52e/PrintButton": {
+    "file": "_next/static/chunks/Dwotty8b.js",
+    "name": "PrintButton",
+    "src": "virtual:vinext-client-reference-module/9cfb4565a52e/PrintButton",
+    "isDynamicEntry": true,
+    "imports": [
+      "_B06jij1Z.js",
+      "_DSI4yOr_.js",
+      "_CpKvASN0.js"
+    ]
+  },
+  "virtual:vinext-client-reference-module/a17f18b01ea4/panels": {
+    "file": "_next/static/chunks/GRYIHY7k.js",
+    "name": "panels",
+    "src": "virtual:vinext-client-reference-module/a17f18b01ea4/panels",
+    "isDynamicEntry": true,
+    "imports": [
+      "_DtTBBxMa.js",
+      "_B06jij1Z.js",
+      "_CaPL8NY2.js",
+      "_CpKvASN0.js",
+      "_DSI4yOr_.js",
+      "_BkGL-az7.js",
+      "_Dqu0uFDo.js"
+    ]
+  },
+  "virtual:vinext-client-reference-module/c2747888630f/link": {
+    "file": "_next/static/chunks/BgRo8kPp.js",
+    "name": "link",
+    "src": "virtual:vinext-client-reference-module/c2747888630f/link",
+    "isDynamicEntry": true,
+    "imports": [
+      "_B06jij1Z.js",
+      "_CaPL8NY2.js"
+    ]
+  }
+}

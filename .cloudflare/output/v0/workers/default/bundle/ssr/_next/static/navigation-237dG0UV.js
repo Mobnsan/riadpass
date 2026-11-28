@@ -1,0 +1,2 @@
+import"./rolldown-runtime-BCiCTKAo.js";import{V as e}from"../../index.js";import{c as t}from"./navigation-context-state-Bbv7qctX.js";import{t as n}from"./react-Cax3SZJW.js";var r=Symbol.for(`vinext.navigation.pagesNavigationContextAccessor`);function i(){let e=globalThis[r];if(!e)return null;try{return e()}catch{return null}}n();function a(){return null}function o(){{e();let n=t();if(n)return n.pathname;let r=i();return r?r.pathname:`/`}}function s(e,t){}export{a as n,o as r,s as t};
+//# sourceMappingURL=navigation-237dG0UV.js.map

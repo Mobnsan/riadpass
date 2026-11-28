@@ -1,0 +1,1 @@
+import{y as e}from"./B06jij1Z.js";import{t}from"./DSI4yOr_.js";import{r as n}from"./CpKvASN0.js";var r=n();function i(){return(0,r.jsxs)(`button`,{type:`button`,className:`btn btn-p`,onClick:()=>window.print(),children:[(0,r.jsx)(t,{name:`print`,className:`ico-s`}),`Print`]})}e(`9cfb4565a52e`,{get PrintButton(){return i}});

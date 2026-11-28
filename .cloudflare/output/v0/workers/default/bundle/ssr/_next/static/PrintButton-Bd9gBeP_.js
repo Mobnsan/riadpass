@@ -1,0 +1,2 @@
+import{t as e}from"./icons-BkY-pcSi.js";import{t}from"./jsx-runtime-BB9-612F.js";var n=t();function r(){return(0,n.jsxs)(`button`,{type:`button`,className:`btn btn-p`,onClick:()=>window.print(),children:[(0,n.jsx)(e,{name:`print`,className:`ico-s`}),`Print`]})}export{r as PrintButton};
+//# sourceMappingURL=PrintButton-Bd9gBeP_.js.map

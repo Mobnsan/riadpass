@@ -1,0 +1,2 @@
+import{n as e}from"./server-6iDOylX9.js";var t=e(()=>{throw Error(`Unexpectedly client reference export 'default' is called on server`)},`c2747888630f`,`default`);export{t};
+//# sourceMappingURL=link-BDCWEmsB.js.map
