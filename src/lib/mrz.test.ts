@@ -21,6 +21,13 @@ describe("extractMrzLines", () => {
     expect(extractMrzLines(lines.join("\n"))).toEqual(lines);
   });
 
+  it("turns filler characters misread as L or K back into fillers", () => {
+    const noisy = `P<FRADUBOIS<<CLAIRE<MARIE<LLLLLLLLLKLLLLLLLLLL\n21AB345674FRA8803142F3112310<<<<<<<<<<<<<<04`;
+    const result = readMrzFromText(noisy);
+    expect(result?.firstNames).toBe("Claire Marie");
+    expect(result?.lastName).toBe("DUBOIS");
+  });
+
   it("returns null when there is no machine-readable zone", () => {
     expect(extractMrzLines("Royaume du Maroc\nCarte nationale")).toBeNull();
   });

@@ -137,6 +137,28 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
     if (hydrated && !done) saveJson(draftKey, draft);
   }, [draft, hydrated, done, draftKey]);
 
+  useEffect(() => {
+    setErrors((prev) => {
+      const keys = Object.keys(prev);
+      if (!keys.length) return prev;
+      const current = draft.adults[draft.current];
+      const next: Record<string, string> = {};
+      for (const key of keys) {
+        const value =
+          key === "signature"
+            ? current?.signaturePng
+            : key === "sworn"
+              ? draft.sworn[draft.current]
+              : key in (current ?? {})
+                ? (current as Record<string, unknown>)[key]
+                : (draft as Record<string, unknown>)[key];
+        const stillInvalid = key === "departureDate" ? draft.departureDate < draft.arrivalDate : key === "dateOfBirth" && value ? !isAdultOn(String(value), draft.arrivalDate) : !value;
+        if (stillInvalid) next[key] = prev[key];
+      }
+      return Object.keys(next).length === keys.length ? prev : next;
+    });
+  }, [draft]);
+
   const lang = draft.lang;
   const t = dictFor(lang);
   const adult = draft.adults[draft.current] ?? emptyAdult();
@@ -341,12 +363,10 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
     void submit();
   }
 
-  if (!hydrated) return <div className="guest-shell"><div className="guest-phone" /></div>;
-
   const fullName = (a: Adult, i: number) => (a.firstNames || a.lastName ? `${a.firstNames} ${a.lastName}`.trim() : t.companions.adult(i + 1));
   const stepNo = STEP_NUMBER[draft.step];
   const cover = property.coverImage || "/photos/courtyard-pool.jpg";
-  const err = (k: string) => errors[k] && <span className="err-msg">{errors[k]}</span>;
+  const err = (k: string) => errors[k] && <span className="err-msg" role="alert">{errors[k]}</span>;
 
   const head = (onBack: () => void, dark = false) => (
     <>
@@ -499,18 +519,18 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
             <div className="min-w-0"><div className="font-medium">{property.name}</div><div className="text-xs muted">{[property.address, property.city].filter(Boolean).join(" · ")}</div></div>
           </div>
           <div className="grid grid-cols-2 gap-2.5">
-            <label className="field">
+            <div className="field"><label className="field">
               <span className="label">{t.stay.arrival}</span>
               <input type="date" className={`input ${errors.arrivalDate ? "err" : ""}`} value={draft.arrivalDate} min={addDays(todayIso(), -3)}
                 onChange={(e) => setDraft((d) => ({ ...d, arrivalDate: e.target.value, departureDate: d.departureDate < e.target.value ? addDays(e.target.value, 1) : d.departureDate }))} />
-              {err("arrivalDate")}
-            </label>
-            <label className="field">
+              </label>{err("arrivalDate")}
+            </div>
+            <div className="field"><label className="field">
               <span className="label">{t.stay.departure}</span>
               <input type="date" className={`input ${errors.departureDate ? "err" : ""}`} value={draft.departureDate} min={draft.arrivalDate}
                 onChange={(e) => setDraft((d) => ({ ...d, departureDate: e.target.value }))} />
-              {err("departureDate")}
-            </label>
+              </label>{err("departureDate")}
+            </div>
           </div>
           {nights > 0 && <span className="hint -mt-2">{t.stay.nights(nights)}</span>}
           <div className="card-tight flex items-center justify-between gap-3">
@@ -621,35 +641,35 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
             {adult.scannedFields.length > 0 && <p className="text-[13px] muted">{t.review.sub}</p>}
           </div>
           <div className="grid grid-cols-2 gap-2.5">
-            <label className="field"><span className="label">{t.review.lastName}</span>
-              <input className={cls("lastName")} value={adult.lastName} autoComplete="family-name" onChange={(e) => editField("lastName", e.target.value)} />{err("lastName")}</label>
-            <label className="field"><span className="label">{t.review.firstNames}</span>
-              <input className={cls("firstNames")} value={adult.firstNames} autoComplete="given-name" onChange={(e) => editField("firstNames", e.target.value)} />{err("firstNames")}</label>
+            <div className="field"><label className="field"><span className="label">{t.review.lastName}</span>
+              <input className={cls("lastName")} value={adult.lastName} autoComplete="family-name" onChange={(e) => editField("lastName", e.target.value)} /></label>{err("lastName")}</div>
+            <div className="field"><label className="field"><span className="label">{t.review.firstNames}</span>
+              <input className={cls("firstNames")} value={adult.firstNames} autoComplete="given-name" onChange={(e) => editField("firstNames", e.target.value)} /></label>{err("firstNames")}</div>
           </div>
           <div className="grid grid-cols-[1fr_auto] items-start gap-2.5">
-            <label className="field"><span className="label">{t.review.dob}</span>
-              <input type="date" className={cls("dateOfBirth")} value={adult.dateOfBirth} max={todayIso()} onChange={(e) => editField("dateOfBirth", e.target.value)} />{err("dateOfBirth")}</label>
+            <div className="field"><label className="field"><span className="label">{t.review.dob}</span>
+              <input type="date" className={cls("dateOfBirth")} value={adult.dateOfBirth} max={todayIso()} onChange={(e) => editField("dateOfBirth", e.target.value)} /></label>{err("dateOfBirth")}</div>
             <div className="field"><span className="label">{t.review.sex}</span>
               <div className="seg" style={{ background: errors.sex ? "var(--danger-soft)" : undefined }} role="group" aria-label={t.review.sex}>
                 <button type="button" aria-pressed={adult.sex === "F"} onClick={() => editField("sex", "F")}>{t.review.female}</button>
                 <button type="button" aria-pressed={adult.sex === "M"} onClick={() => editField("sex", "M")}>{t.review.male}</button>
               </div></div>
           </div>
-          <label className="field"><span className="label">{t.review.pob}</span>
-            <input className={cls("placeOfBirth")} value={adult.placeOfBirth} placeholder={t.review.pobPlaceholder} onChange={(e) => editField("placeOfBirth", e.target.value)} />{err("placeOfBirth")}</label>
-          <label className="field"><span className="label">{t.review.nationality}</span>
+          <div className="field"><label className="field"><span className="label">{t.review.pob}</span>
+            <input className={cls("placeOfBirth")} value={adult.placeOfBirth} placeholder={t.review.pobPlaceholder} onChange={(e) => editField("placeOfBirth", e.target.value)} /></label>{err("placeOfBirth")}</div>
+          <div className="field"><label className="field"><span className="label">{t.review.nationality}</span>
             <select className={cls("nationality")} value={adult.nationality} onChange={(e) => editField("nationality", e.target.value)}>
               <option value="">{t.review.choose}</option>
               {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-            </select>{err("nationality")}</label>
+            </select></label>{err("nationality")}</div>
           <div className="grid grid-cols-2 gap-2.5">
-            <label className="field"><span className="label">{t.review.docType}</span>
+            <div className="field"><label className="field"><span className="label">{t.review.docType}</span>
               <select className={cls("documentType")} value={adult.documentType} onChange={(e) => editField("documentType", e.target.value)}>
                 <option value="">{t.review.choose}</option>
                 {DOCUMENT_TYPES.map((d) => <option key={d} value={d}>{t.docTypes[d]}</option>)}
-              </select>{err("documentType")}</label>
-            <label className="field"><span className="label">{t.review.docNumber}</span>
-              <input className={`${cls("documentNumber")} mono`} dir="ltr" value={adult.documentNumber} autoCapitalize="characters" onChange={(e) => editField("documentNumber", e.target.value.toUpperCase())} />{err("documentNumber")}</label>
+              </select></label>{err("documentType")}</div>
+            <div className="field"><label className="field"><span className="label">{t.review.docNumber}</span>
+              <input className={`${cls("documentNumber")} mono`} dir="ltr" value={adult.documentNumber} autoCapitalize="characters" onChange={(e) => editField("documentNumber", e.target.value.toUpperCase())} /></label>{err("documentNumber")}</div>
           </div>
         </div>
         <div className="g-foot">
@@ -663,22 +683,22 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
         {head(() => go("review"))}
         <div className="g-body pt-4">
           <div><h1 className="title">{t.questions.title}</h1><p className="text-[13px] muted">{t.questions.sub}</p></div>
-          <label className="field"><span className="label">{t.questions.residence}</span>
+          <div className="field"><label className="field"><span className="label">{t.questions.residence}</span>
             <select className={`input ${errors.countryOfResidence ? "err" : ""}`} value={adult.countryOfResidence} onChange={(e) => setAdult({ countryOfResidence: e.target.value })}>
               <option value="">{t.review.choose}</option>
               {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-            </select>{err("countryOfResidence")}</label>
+            </select></label>{err("countryOfResidence")}</div>
           <div className="grid grid-cols-[1.6fr_1fr] gap-2.5">
-            <label className="field"><span className="label">{t.questions.address}</span>
-              <input className={`input ${errors.address ? "err" : ""}`} value={adult.address} autoComplete="street-address" onChange={(e) => setAdult({ address: e.target.value })} />{err("address")}</label>
-            <label className="field"><span className="label">{t.questions.city}</span>
-              <input className={`input ${errors.city ? "err" : ""}`} value={adult.city} autoComplete="address-level2" onChange={(e) => setAdult({ city: e.target.value })} />{err("city")}</label>
+            <div className="field"><label className="field"><span className="label">{t.questions.address}</span>
+              <input className={`input ${errors.address ? "err" : ""}`} value={adult.address} autoComplete="street-address" onChange={(e) => setAdult({ address: e.target.value })} /></label>{err("address")}</div>
+            <div className="field"><label className="field"><span className="label">{t.questions.city}</span>
+              <input className={`input ${errors.city ? "err" : ""}`} value={adult.city} autoComplete="address-level2" onChange={(e) => setAdult({ city: e.target.value })} /></label>{err("city")}</div>
           </div>
-          <label className="field"><span className="label">{t.questions.occupation}</span>
+          <div className="field"><label className="field"><span className="label">{t.questions.occupation}</span>
             <select className={`input ${errors.occupation ? "err" : ""}`} value={adult.occupation} onChange={(e) => setAdult({ occupation: e.target.value as Adult["occupation"] })}>
               <option value="">{t.review.choose}</option>
               {OCCUPATIONS.map((o) => <option key={o} value={o}>{t.occupations[o]}</option>)}
-            </select>{err("occupation")}</label>
+            </select></label>{err("occupation")}</div>
           {draft.current === 0 && (
             <>
               <div className="field"><span className="label">{t.questions.purpose}</span>

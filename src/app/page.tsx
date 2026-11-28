@@ -1,102 +1,77 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Logo } from "@/components/icons";
 
-export default function Home() {
+const STEPS = [
+  { photo: "/photos/terrace-lounge.jpg", title: "Send a link or show the QR", body: "Paste the link into your usual WhatsApp welcome message, or print the QR code for reception." },
+  { photo: "/photos/courtyard-pool.jpg", title: "Guests check in from anywhere", body: "They scan their passport or CNIE, add companions and sign on screen. About 3 minutes each." },
+  { photo: "/photos/zellige-pool.jpg", title: "You confirm and declare", body: "Compare with the real document, confirm, and get everything ready for the daily STDN declaration." },
+];
+
+export default function HomePage() {
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <div className="site">
+      <nav className="mx-auto flex max-w-[1160px] flex-wrap items-center gap-3 px-4 py-5 sm:px-6">
+        <Logo />
+        <div className="ms-auto flex gap-2">
+          <Link href="/privacy" className="btn btn-ghost hidden sm:inline-flex">Privacy</Link>
+          <Link href="/login" className="btn btn-dark">Log in</Link>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
+      </nav>
+
+      <section className="mx-auto max-w-[1160px] px-4 pb-10 sm:px-6">
+        <div className="pcard min-h-[520px] rounded-[32px] sm:min-h-[580px]">
+          <img src="/photos/terrace-night.jpg" alt="Riad roof terrace at dusk facing the Koutoubia minaret" />
+          <div className="absolute inset-0" style={{ background: "linear-gradient(90deg, rgba(10,12,8,.8) 0%, rgba(10,12,8,.45) 55%, rgba(10,12,8,.1) 100%)" }} />
+          <div className="relative flex min-h-[520px] max-w-[560px] flex-col justify-center gap-5 p-7 sm:min-h-[580px] sm:p-14">
+            <span className="photo-pill self-start">For riads and guest houses in Morocco</span>
+            <h1 className="text-[38px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[54px]">The fiche de police, filled in by your guests.</h1>
+            <p className="max-w-[440px] text-[16px] opacity-90 sm:text-[17px]">Guests scan their passport on their phone and sign. You check, confirm, and keep everything ready for STDN each morning.</p>
+            <div className="flex flex-wrap gap-2.5">
+              <Link href="/login" className="btn btn-lg" style={{ borderColor: "#fff" }}>Log in to reception</Link>
+              <Link href="/c/demo-reception-qr-zitoun" className="btn btn-lg" style={{ background: "rgba(255,255,255,.16)", borderColor: "rgba(255,255,255,.3)", color: "#fff" }}>Try the guest check-in</Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-[1160px] px-4 py-8 sm:px-6">
+        <h2 className="mb-7 max-w-[520px] text-[30px] font-semibold leading-tight tracking-[-0.03em] sm:text-[38px]">Three steps, no paperwork at the desk</h2>
+        <div className="grid gap-5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
+          {STEPS.map((s, i) => (
+            <div key={s.title} className="flex flex-col gap-3.5">
+              <div className="pcard h-[260px]">
+                <img src={s.photo} alt="" />
+                <div className="shade" />
+                <span className="photo-pill absolute left-3.5 top-3.5">{i + 1}</span>
+                <span className="absolute bottom-4 left-5 right-5 text-[17px] font-medium">{s.title}</span>
+              </div>
+              <p className="text-[13px] muted">{s.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-[1160px] px-4 py-10 sm:px-6">
+        <div className="flex flex-wrap items-center gap-10 rounded-[32px] bg-[var(--green)] p-8 text-white sm:p-12">
+          <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-3.5">
+            <span className="photo-pill self-start" style={{ background: "rgba(255,255,255,.14)" }}>Privacy first</span>
+            <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.03em] sm:text-[34px]">We never keep a photo of anyone&apos;s passport</h2>
+            <p className="opacity-80">The ID is read on the guest&apos;s own phone. Only the fields of the official form and the signature are saved, and each riad only ever sees its own guests.</p>
+          </div>
+          <div className="grid min-w-0 flex-[1_1_300px] grid-cols-2 gap-3">
+            {[["0", "ID photos stored"], ["1 yr", "then deleted"], ["4", "guest languages"], ["100%", "of actions logged"]].map(([v, l]) => (
+              <div key={l} className="rounded-[22px] bg-white/10 p-4"><div className="text-[28px] font-semibold">{v}</div><div className="text-[13px] opacity-80">{l}</div></div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <footer className="mt-10 rounded-t-[32px] bg-[var(--ink)] py-10 text-[13.5px] text-[#B5B7AE]">
+        <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-5 px-4 sm:px-6">
+          <Logo variant="light" className="text-white" />
+          <div className="flex gap-6"><Link href="/privacy" style={{ color: "#F2F1ED" }}>Privacy</Link><Link href="/login" style={{ color: "#F2F1ED" }}>Log in</Link></div>
+          <span>Made in Marrakech</span>
+        </div>
       </footer>
     </div>
   );
