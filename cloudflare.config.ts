@@ -1,17 +1,26 @@
+import { config as loadEnv } from "dotenv";
 import { bindings, defineConfig, defineWorker } from "cf/config";
+
+loadEnv({ path: [".env.local", ".env"], quiet: true });
 
 export default defineConfig({
   worker: defineWorker({
     name: "riadpass",
     entrypoint: "vinext/server/fetch-handler",
-    compatibilityDate: "2026-11-28",
+    compatibilityDate: "2026-11-15",
+    compatibilityFlags: ["nodejs_compat"],
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
-      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*"],
+      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*", "!/photos/*", "!/icon.svg"],
     },
     env: {
       ASSETS: bindings.assets(),
+      HYPERDRIVE: bindings.hyperdrive({
+        id: process.env.HYPERDRIVE_ID ?? "local-development",
+        dev: { connectionString: process.env.LOCAL_APP_DATABASE_URL },
+      }),
+      SESSION_SECRET: bindings.secret(),
     },
   }),
 });

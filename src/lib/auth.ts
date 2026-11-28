@@ -3,14 +3,16 @@ import bcrypt from "bcryptjs";
 import { jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { sql } from "./db";
+import { query } from "./db";
 
 export type Role = "receptionist" | "manager";
 export type StaffSession = { userId: string; propertyId: string; role: Role; name: string };
 
 const COOKIE = "rp_session";
 const MAX_AGE_SECONDS = 60 * 60 * 12;
-const DUMMY_HASH = bcrypt.hashSync("riadpass-timing-guard", 10);
+const DUMMY_HASH = "$2b$10$3wZNMiy9.79N8IQo6TxZl.ppo2odV7hqhoqqzfvEmeg4CG17c2CJ2";
+
+bcrypt.setRandomFallback((length) => Array.from(crypto.getRandomValues(new Uint8Array(length))));
 
 function secret(): Uint8Array {
   const value = process.env.SESSION_SECRET;
@@ -51,9 +53,11 @@ export async function requireStaff(): Promise<StaffSession> {
 }
 
 export async function verifyCredentials(email: string, password: string): Promise<StaffSession | null> {
-  const rows = await sql()<{ user_id: string; property_id: string; password_hash: string; role: Role; name: string }[]>`
-    select * from find_user_for_login(${email.trim()})
-  `;
+  const rows = await query(
+    (sql) => sql<{ user_id: string; property_id: string; password_hash: string; role: Role; name: string }[]>`
+      select * from find_user_for_login(${email.trim()})
+    `,
+  );
   const user = rows[0];
   const hash = user?.password_hash ?? DUMMY_HASH;
   const ok = await bcrypt.compare(password, hash);

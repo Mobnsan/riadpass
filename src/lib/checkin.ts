@@ -1,5 +1,5 @@
 import "server-only";
-import { sql, withProperty } from "./db";
+import { query, withProperty } from "./db";
 import type { Language, SubmissionInput } from "./domain";
 import { hashIp, newReferenceCode } from "./tokens";
 
@@ -33,7 +33,7 @@ async function loadProperty(propertyId: string): Promise<PublicProperty> {
 
 export async function resolveLink(token: string, options: { markOpened?: boolean } = {}): Promise<LinkState> {
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return { kind: "not_found" };
-  const [row] = await sql()<TokenRow[]>`select * from resolve_checkin_token(${token})`;
+  const [row] = await query((sql) => sql<TokenRow[]>`select * from resolve_checkin_token(${token})`);
   if (!row) return { kind: "not_found" };
   const property = await loadProperty(row.property_id);
 
