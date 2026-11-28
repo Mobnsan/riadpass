@@ -277,7 +277,6 @@ browser.newContext = async (opts) => {
   });
   return ctx;
 };
-const originalNewPage = browser.newPage.bind(browser);
 browser.newPage = async (opts) => {
   const ctx = await browser.newContext(opts);
   return ctx.newPage();
