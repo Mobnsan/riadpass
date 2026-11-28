@@ -4,6 +4,11 @@ on:
   push:
     branches: [cloudflare]
   workflow_dispatch:
+    inputs:
+      force:
+        description: Overwrite a Worker that was changed outside this workflow
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-cloudflare
@@ -27,4 +32,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npx vitest run src
-      - run: npx vinext-cloudflare deploy
+      - if: ${{ !inputs.force }}
+        run: npx vinext-cloudflare deploy
+      - if: ${{ inputs.force }}
+        run: npm run build && npx cf deploy --force
