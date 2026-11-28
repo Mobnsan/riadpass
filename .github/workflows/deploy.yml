@@ -33,6 +33,6 @@ jobs:
       - name: Store Google sign-in keys on the Worker
         if: ${{ env.GOOGLE_CLIENT_ID != '' && env.GOOGLE_CLIENT_SECRET != '' }}
         run: |
-          npx cf workers secrets update GOOGLE_CLIENT_ID --worker riadpass --text "$GOOGLE_CLIENT_ID" --quiet
-          npx cf workers secrets update GOOGLE_CLIENT_SECRET --worker riadpass --text "$GOOGLE_CLIENT_SECRET" --quiet
+          npx cf workers secrets update GOOGLE_CLIENT_ID --worker riadpass --text "$GOOGLE_CLIENT_ID" --type secret_text --quiet
+          npx cf workers secrets update GOOGLE_CLIENT_SECRET --worker riadpass --text "$GOOGLE_CLIENT_SECRET" --type secret_text --quiet
       - run: npx cf deploy --force
