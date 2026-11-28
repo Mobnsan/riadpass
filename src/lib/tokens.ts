@@ -9,7 +9,7 @@ export function newReferenceCode(propertyName: string): string {
     .normalize("NFD")
     .replace(/[^A-Za-z\s]/g, "")
     .split(/\s+/)
-    .filter((w) => w.length > 2 && !["riad", "dar", "the", "hotel", "maison"].includes(w.toLowerCase()))
+    .filter((w) => w.length > 1 && !["riad", "the", "hotel", "maison", "la", "le"].includes(w.toLowerCase()))
     .map((w) => w[0].toUpperCase())
     .join("")
     .padEnd(2, "R")

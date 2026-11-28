@@ -1,0 +1,86 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { Icon } from "@/components/icons";
+import { resolveLink } from "@/lib/checkin";
+import { formatDateTime } from "@/lib/dates";
+import { LANGUAGES, type Language } from "@/lib/domain";
+import { dictFor } from "@/lib/i18n";
+import { CheckinFlow } from "./flow/CheckinFlow";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Online check-in", robots: { index: false, follow: false } };
+
+async function preferredLanguage(param: string | undefined, allowed: Language[]): Promise<Language> {
+  if (param && (LANGUAGES as readonly string[]).includes(param) && allowed.includes(param as Language)) return param as Language;
+  const accept = (await headers()).get("accept-language") ?? "";
+  for (const part of accept.split(",")) {
+    const code = part.trim().slice(0, 2).toLowerCase() as Language;
+    if (allowed.includes(code)) return code;
+  }
+  return allowed.includes("fr") ? "fr" : allowed[0] ?? "en";
+}
+
+export default async function CheckinPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ lang?: string }> }) {
+  const { token } = await params;
+  const { lang } = await searchParams;
+  const state = await resolveLink(token, { markOpened: true });
+  const allowed = state.kind === "not_found" ? [...LANGUAGES] : state.property.languages;
+  const language = await preferredLanguage(lang, allowed);
+
+  if (state.kind === "ok") {
+    const p = state.property;
+    return (
+      <CheckinFlow
+        token={token}
+        initialLang={language}
+        property={{ name: p.name, city: p.city, address: p.address, phone: p.phone, coverImage: p.coverImage, languages: p.languages }}
+      />
+    );
+  }
+
+  const t = dictFor(language);
+  const property = state.kind === "not_found" ? null : state.property;
+  const cover = state.kind === "used" ? "/photos/terrace-night.jpg" : property?.coverImage || "/photos/courtyard-pool.jpg";
+  const title =
+    state.kind === "expired" ? t.errors.expiredTitle : state.kind === "used" ? t.errors.usedTitle : state.kind === "revoked" ? t.errors.revokedTitle : t.errors.notFoundTitle;
+  const body =
+    state.kind === "expired" ? t.errors.expiredBody : state.kind === "used" ? t.errors.usedBody : state.kind === "revoked" ? t.errors.revokedBody : t.errors.notFoundBody;
+
+  return (
+    <div className="guest-shell">
+      <main className="guest-phone" dir={t.dir} lang={language}>
+        <div className="cover" style={{ height: 300 }}>
+          <img src={cover} alt="" style={state.kind === "expired" || state.kind === "revoked" ? { filter: "grayscale(.35)" } : undefined} />
+          <div className="shade" />
+          {property && <div className="on-photo" style={{ top: "calc(22px + env(safe-area-inset-top, 0px))" }}><span className="photo-pill">{property.name}</span></div>}
+        </div>
+        <div className="sheet">
+          <div className="g-body gap-4 pt-7">
+            {state.kind === "expired" && (
+              <span className="pill s-mute self-start"><Icon name="clock" className="ico-s" />{formatDateTime(state.expiredAt, t.locale)}</span>
+            )}
+            {state.kind === "used" && (
+              <span className="pill s-confirmed self-start"><Icon name="check" className="ico-s" />{t.errors.sentAt(formatDateTime(state.usedAt, t.locale))}</span>
+            )}
+            <h1 className="title">{title}</h1>
+            <p className="text-[13px] muted">{body}</p>
+            {state.kind === "used" && state.reference && (
+              <div className="card-tight flex items-center justify-between gap-3">
+                <div><div className="text-xs muted">{t.errors.code}</div><div className="mono text-[22px] tracking-[.06em]">{state.reference}</div></div>
+              </div>
+            )}
+            {state.kind === "used" && <div className="note n-info"><Icon name="edit" /><span>{t.errors.usedFix}</span></div>}
+            {property?.phone && (
+              <div className="card-tight flex items-center gap-3">
+                <span className="av"><Icon name="phone" /></span>
+                <div className="min-w-0 flex-1"><div className="text-xs muted">{t.errors.reception}</div><div className="mono font-medium" dir="ltr">{property.phone}</div></div>
+                <a className="btn btn-sm btn-soft" href={`tel:${property.phone.replace(/\s+/g, "")}`}><Icon name="phone" className="ico-s" /></a>
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
