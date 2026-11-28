@@ -28,7 +28,7 @@ export function warmUpScanner(): void {
   void getWorker().catch(() => undefined);
 }
 
-async function loadBitmap(file: File): Promise<ImageBitmap | HTMLImageElement> {
+async function loadBitmap(file: Blob): Promise<ImageBitmap | HTMLImageElement> {
   if ("createImageBitmap" in window) {
     try {
       return await createImageBitmap(file, { imageOrientation: "from-image" } as ImageBitmapOptions);
@@ -69,7 +69,7 @@ function preparedCanvas(source: ImageBitmap | HTMLImageElement, cropTop: number)
   return canvas;
 }
 
-export async function scanDocument(file: File, onStage: (stage: "loading" | "reading") => void): Promise<MrzResult | null> {
+export async function scanDocument(file: Blob, onStage: (stage: "loading" | "reading") => void): Promise<MrzResult | null> {
   onStage("loading");
   const worker = await getWorker();
   onStage("reading");

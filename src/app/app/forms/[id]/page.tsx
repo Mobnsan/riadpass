@@ -30,7 +30,7 @@ export default async function GuestPage({ params, searchParams }: { params: Prom
       <header className="top">
         <Link href="/app/forms" className="round" aria-label="Back to guest forms"><Icon name="back" /></Link>
         <GuestAvatar guest={g} size={52} />
-        <div className="min-w-0 flex-1">
+        <div className="order-last min-w-0 basis-full sm:order-none sm:basis-0 sm:flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="h1 text-[22px]">{g.firstNames} {g.lastName}</h1>
             <StatusPill status={g.status} />
@@ -40,7 +40,7 @@ export default async function GuestPage({ params, searchParams }: { params: Prom
           </div>
         </div>
         {!editing && g.status !== "declared" && (
-          <Link href={`/app/forms/${g.id}?edit=1`} className="btn"><Icon name="edit" className="ico-s" />Edit</Link>
+          <Link href={`/app/forms/${g.id}?edit=1`} className="btn ms-auto sm:ms-0"><Icon name="edit" className="ico-s" />Edit</Link>
         )}
       </header>
 

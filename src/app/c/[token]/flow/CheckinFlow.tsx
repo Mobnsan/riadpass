@@ -17,6 +17,7 @@ import {
 } from "@/lib/domain";
 import { dictFor, DICTIONARIES } from "@/lib/i18n";
 import type { MrzResult } from "@/lib/mrz";
+import { useLiveCamera } from "./LiveCamera";
 import { scanDocument, warmUpScanner } from "./scan";
 import { SignaturePad } from "./SignaturePad";
 
@@ -123,6 +124,8 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
   const [offline, setOffline] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
+  const camera = useLiveCamera(hydrated && !done && draft.step === "scan" && scanStage === "idle");
   const topRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -185,12 +188,9 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
       return { ...d, adults, sworn: adults.map((_, i) => d.sworn[i] ?? false) };
     });
 
-  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
+  async function readImage(image: Blob) {
     try {
-      const result = await scanDocument(file, setScanStage);
+      const result = await scanDocument(image, setScanStage);
       setScanStage("idle");
       if (!result) return go("scanFailed");
       applyScan(result);
@@ -198,6 +198,18 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
       setScanStage("idle");
       go("scanFailed");
     }
+  }
+
+  function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) void readImage(file);
+  }
+
+  async function onCapture() {
+    warmUpScanner();
+    const image = await camera.capture();
+    if (image) await readImage(image);
   }
 
   function applyScan(r: MrzResult) {
@@ -549,33 +561,76 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
     );
   } else if (draft.step === "scan") {
     const busy = scanStage !== "idle";
+    const live = camera.state === "live" && !busy;
     screen = (
       <div className="flex flex-1 flex-col bg-[#121310] text-white">
         {head(() => (draft.current === 0 ? go("stay") : go("companions")), true)}
-        <div className="g-body items-center justify-center text-center">
+        <div className="g-body items-center text-center">
           <h1 className="title">{draft.current === 0 ? t.scan.title : t.scan.titleFor(draft.current + 1)}</h1>
-          <div className="relative w-full max-w-[340px] rounded-[22px] p-4" style={{ aspectRatio: "1.42", background: "linear-gradient(135deg,#2C3B6B,#1E2A52)", boxShadow: "0 0 0 999px rgba(0,0,0,.35)" }}>
-            <div className="absolute inset-x-4 bottom-4 rounded-[10px] border-[1.5px] border-dashed border-[#F3D58E] p-2 text-start mono text-[10.5px] leading-[1.5] text-[#F3D58E]" dir="ltr">
-              P&lt;FRADUBOIS&lt;&lt;CLAIRE&lt;MARIE&lt;&lt;&lt;&lt;<br />21AB345674FRA8803142F31…
+          <p className="max-w-[340px] text-[14px] text-[#DADBD4]">{t.scan.guide}</p>
+          <div className="relative w-full max-w-[400px] overflow-hidden rounded-[22px]" style={{ aspectRatio: "1.42", background: "linear-gradient(135deg,#2C3B6B,#1E2A52)" }}>
+            {camera.state !== "unavailable" && (
+              <video
+                ref={camera.videoRef}
+                className="absolute inset-0 h-full w-full object-cover"
+                style={{ transform: camera.mirrored ? "scaleX(-1)" : undefined, opacity: camera.state === "live" ? 1 : 0 }}
+                playsInline
+                muted
+                autoPlay
+                aria-label={t.scan.frame}
+              />
+            )}
+            <div className="pointer-events-none absolute inset-x-[6%] bottom-[8%] flex h-[30%] items-end justify-center rounded-[10px] border-2 border-dashed border-[#F3D58E] pb-1.5" style={{ boxShadow: "0 0 0 999px rgba(0,0,0,.28)" }}>
+              {camera.state === "unavailable" && (
+                <span className="mono px-2 text-start text-[10.5px] leading-[1.5] text-[#F3D58E]" dir="ltr">P&lt;FRADUBOIS&lt;&lt;CLAIRE&lt;MARIE&lt;&lt;&lt;&lt;<br />21AB345674FRA8803142F31…</span>
+              )}
             </div>
-            {busy && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-[22px] bg-black/60" role="status">
+            {camera.state === "live" && (
+              <span className="pointer-events-none absolute inset-x-0 bottom-[calc(38%+6px)] text-center">
+                <span className="rounded-full bg-black/60 px-2.5 py-1 text-[11px] text-[#F3D58E]">{t.scan.frame}</span>
+              </span>
+            )}
+            {(busy || camera.state === "starting") && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/60" role="status">
                 <span className="h-9 w-9 animate-spin rounded-full border-[3px] border-white/30 border-t-white" />
-                <span className="text-sm">{scanStage === "loading" ? t.scan.loadingReader : t.scan.reading}</span>
+                {busy && <span className="text-sm">{scanStage === "loading" ? t.scan.loadingReader : t.scan.reading}</span>}
               </div>
             )}
           </div>
-          <p className="max-w-[300px] text-[13px] text-[#DADBD4]">{t.scan.guide}</p>
+          {camera.state === "unavailable" && <p className="max-w-[340px] text-[13px] text-[#F3D58E]">{t.scan.noCamera}</p>}
+          <div className="flex w-full max-w-[400px] items-start gap-3 rounded-[16px] p-3.5 text-start" style={{ background: "rgba(232,244,236,.12)", border: "1px solid rgba(160,214,180,.35)" }} data-testid="scan-privacy">
+            <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-[#2F5D46] text-white"><Icon name="lock" className="ico-s" /></span>
+            <span className="flex flex-col gap-0.5">
+              <strong className="text-[14px]">{t.scan.privacyTitle}</strong>
+              <span className="text-[13px] text-[#DADBD4]">{t.scan.privacyBody}</span>
+            </span>
+          </div>
         </div>
-        <div className="g-foot items-center" style={{ background: "transparent" }}>
-          <input ref={fileRef} type="file" accept="image/*" capture="environment" className="sr-only" onChange={onFile} data-testid="scan-input" />
-          <button type="button" className="btn btn-lg btn-block" style={{ borderColor: "#fff" }} disabled={busy} onClick={() => { warmUpScanner(); fileRef.current?.click(); }}>
-            <Icon name="camera" />{t.scan.takePhoto}
-          </button>
-          <button type="button" className="btn btn-block" style={{ background: "rgba(255,255,255,.1)", borderColor: "transparent", color: "#fff" }} disabled={busy} onClick={() => go("review")}>
+        <div className="g-foot items-center" style={{ background: "linear-gradient(180deg, rgba(18,19,16,0) 0%, #121310 18%)" }}>
+          <input ref={fileRef} type="file" accept="image/*" capture="environment" className="sr-only" onChange={onFile} tabIndex={-1} aria-hidden="true" />
+          <input ref={galleryRef} type="file" accept="image/*" className="sr-only" onChange={onFile} data-testid="scan-input" tabIndex={-1} aria-hidden="true" />
+          {camera.state === "unavailable" ? (
+            <button type="button" className="btn btn-lg btn-block" style={{ borderColor: "#fff" }} disabled={busy} onClick={() => { warmUpScanner(); fileRef.current?.click(); }}>
+              <Icon name="camera" />{t.scan.takePhoto}
+            </button>
+          ) : (
+            <button type="button" className="btn btn-lg btn-block" style={{ borderColor: "#fff" }} disabled={!live} onClick={() => void onCapture()}>
+              <Icon name="camera" />{t.scan.capture}
+            </button>
+          )}
+          <div className="flex w-full gap-2">
+            <button type="button" className="btn btn-block" style={{ background: "rgba(255,255,255,.1)", borderColor: "transparent", color: "#fff" }} disabled={busy} onClick={() => { warmUpScanner(); galleryRef.current?.click(); }}>
+              <Icon name="upload" className="ico-s" />{t.scan.choose}
+            </button>
+            {camera.canFlip && camera.state !== "unavailable" && (
+              <button type="button" className="btn flex-none" style={{ background: "rgba(255,255,255,.1)", borderColor: "transparent", color: "#fff" }} disabled={busy} onClick={camera.flip} aria-label={t.scan.flip} title={t.scan.flip}>
+                <Icon name="refresh" className="ico-s" />
+              </button>
+            )}
+          </div>
+          <button type="button" className="btn btn-block" style={{ background: "transparent", borderColor: "rgba(255,255,255,.25)", color: "#fff" }} disabled={busy} onClick={() => go("review")}>
             {t.scan.typeInstead}
           </button>
-          <span className="flex items-center gap-1.5 text-xs text-[#9A9C93]"><Icon name="lock" className="ico-s" />{t.scan.photoStays}</span>
         </div>
       </div>
     );
