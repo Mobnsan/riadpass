@@ -22,7 +22,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   if (user) redirect(user.orgId ? "/app" : "/welcome");
   const { google } = await searchParams;
   return (
-    <AuthShell photo="/photos/courtyard-pool.jpg" alt="Riad courtyard with a turquoise pool" headline={<>Paperless guest forms<br />for every property you run.</>}>
+    <AuthShell mode="signup" eyebrow="Free to start · no card" title="Bring your riad online." intro="Create your account, add your property, and your guests can check in from their phones today.">
       <SignupForm googleEnabled={googleConfig() !== null} notice={google ? NOTICES[google] : undefined} />
     </AuthShell>
   );

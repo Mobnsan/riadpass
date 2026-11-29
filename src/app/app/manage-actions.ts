@@ -17,6 +17,7 @@ import {
 import { changePassword, checkPassword, loadUserContext, requireManager, requireStaff, startSession } from "@/lib/auth";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-rules";
 import { LANGUAGES } from "@/lib/domain";
+import { deletePhoto, movePhoto, setCoverPhoto } from "@/lib/photos";
 import { PLAN_CODES } from "@/lib/plans";
 
 export type FormState = { ok?: string; error?: string; fields?: Record<string, string> };
@@ -166,4 +167,17 @@ export async function changePasswordAction(_prev: FormState, form: FormData): Pr
   await changePassword(session, next);
   revalidatePath("/app", "layout");
   redirect(session.mustChangePassword ? "/app" : "/app/account?password=changed");
+}
+
+const photoSchema = z.object({ propertyId: uuid, photoId: uuid, op: z.enum(["cover", "left", "right", "delete"]) });
+
+export async function photoAction(form: FormData) {
+  const session = await requireManager();
+  const parsed = photoSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return;
+  const { propertyId, photoId, op } = parsed.data;
+  if (op === "cover") await setCoverPhoto(session, propertyId, photoId);
+  else if (op === "delete") await deletePhoto(session, propertyId, photoId);
+  else await movePhoto(session, propertyId, photoId, op === "left" ? -1 : 1);
+  revalidatePath("/app", "layout");
 }

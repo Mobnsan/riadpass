@@ -34,7 +34,7 @@ export default async function CheckinPage({ params, searchParams }: { params: Pr
       <CheckinFlow
         token={token}
         initialLang={language}
-        property={{ name: p.name, city: p.city, address: p.address, phone: p.phone, coverImage: p.coverImage, languages: p.languages }}
+        property={{ name: p.name, city: p.city, address: p.address, phone: p.phone, coverImage: p.coverImage, photos: p.photos, languages: p.languages }}
       />
     );
   }

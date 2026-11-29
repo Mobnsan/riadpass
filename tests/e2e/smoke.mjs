@@ -168,11 +168,11 @@ async function reception(browser, reference, viewport, label) {
   await page.goto(`${BASE}/app`);
   check("staff area requires login", page.url().includes("/login"));
   await page.getByLabel("Email").fill("salma@dar-zitoun.test");
-  await page.getByLabel("Password").fill("wrong-password");
+  await page.getByLabel("Password", { exact: true }).fill("wrong-password");
   await page.getByRole("button", { name: "Log in" }).click();
   await page.getByText("Wrong email or password.").waitFor();
   check("wrong password refused", true);
-  await page.getByLabel("Password").fill("riadpass-demo");
+  await page.getByLabel("Password", { exact: true }).fill("riadpass-demo");
   await page.getByRole("button", { name: "Log in" }).click();
   await page.waitForURL(`${BASE}/app`, { waitUntil: "commit" });
   await page.getByRole("heading", { name: /Salma/ }).waitFor();
@@ -253,7 +253,7 @@ async function isolation(browser) {
   const page = await context.newPage();
   await page.goto(`${BASE}/login`);
   await page.getByLabel("Email").fill("nadia@dar-lalla-fes.test");
-  await page.getByLabel("Password").fill("riadpass-demo");
+  await page.getByLabel("Password", { exact: true }).fill("riadpass-demo");
   await page.getByRole("button", { name: "Log in" }).click();
   await page.waitForURL(`${BASE}/app`, { waitUntil: "commit" });
   await page.goto(`${BASE}/app/forms?q=Testeur`);
@@ -264,7 +264,7 @@ async function isolation(browser) {
 async function staffLogin(page, email, password = "riadpass-demo") {
   await page.goto(`${BASE}/login`);
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await page.waitForURL(/\/(app|suspended|welcome|admin)/, { waitUntil: "commit" });
 }
@@ -347,7 +347,7 @@ async function accounts(browser) {
   const page = await context.newPage();
 
   await page.goto(`${BASE}/login`);
-  await page.getByRole("link", { name: "Create an account" }).click();
+  await page.getByRole("link", { name: "Create account" }).click();
   await page.waitForURL(/\/signup/);
   await noHorizontalScroll(page, "phone signup");
   await page.getByRole("button", { name: "Create account" }).click();
@@ -395,6 +395,15 @@ async function accounts(browser) {
   await page.getByRole("button", { name: "Add property" }).click();
   await page.waitForURL(/\/app\/properties\/.+\?added=1/);
   check("second property added and opened", await visible(page.getByText("Riad Test Two is ready")));
+  await page.getByTestId("photo-input").setInputFiles(["public/photos/lanterns.jpg", "public/photos/terrace-lounge.jpg"]);
+  await page.getByTestId("photo-tile").nth(1).waitFor({ timeout: 60000 });
+  check("photos uploaded to the property", (await page.getByTestId("photo-tile").count()) === 2);
+  check("first photo becomes the cover", (await page.locator(".photo-badge").count()) === 1);
+  const photoSrc = await page.getByTestId("photo-tile").first().locator("img").getAttribute("src");
+  const photo = await page.request.get(`${BASE}${photoSrc}`);
+  check("uploaded photo is served", photo.status() === 200 && (photo.headers()["content-type"] ?? "").startsWith("image/"));
+  await page.getByTestId("photo-tile").nth(1).getByRole("button", { name: "Make this the cover photo" }).click();
+  check("cover photo can be changed", await visible(page.getByTestId("photo-tile").nth(1).locator(".photo-badge")));
   await page.getByLabel("STDN establishment number").fill("AG-01-00001");
   await page.getByLabel("Name guests see").fill("");
   await page.getByRole("button", { name: "Save changes" }).click();
@@ -406,6 +415,10 @@ async function accounts(browser) {
   check("property settings saved", true);
   await page.goto(`${BASE}/app/share`);
   const secondQr = await page.getByRole("link", { name: "Check in a guest on this device" }).getAttribute("href");
+  const visitor = await browser.newPage({ ...devices["iPhone 13"], locale: "en-GB" });
+  await visitor.goto(`${BASE}${secondQr}?lang=en`);
+  check("guests see the property's photos", await visible(visitor.getByTestId("guest-gallery")));
+  await visitor.close();
 
   await page.goto(`${BASE}/app/properties`);
   check("both properties listed", (await page.getByTestId("property-card").count()) === 2);
@@ -428,7 +441,7 @@ async function accounts(browser) {
 
   await logout(page);
   await page.getByLabel("Email").fill(deskEmail);
-  await page.getByLabel("Password").fill(tempPassword);
+  await page.getByLabel("Password", { exact: true }).fill(tempPassword);
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await page.waitForURL(/\/app\/password/);
   check("first login forces a new password", await visible(page.getByRole("heading", { name: "Choose your password" })));
@@ -467,7 +480,7 @@ async function accounts(browser) {
 
   await page.goto(`${BASE}/login`);
   await page.getByLabel("Email").fill("admin@riadpass.test");
-  await page.getByLabel("Password").fill("riadpass-demo");
+  await page.getByLabel("Password", { exact: true }).fill("riadpass-demo");
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await page.waitForURL(/\/(admin|welcome)/);
   if (!page.url().includes("/admin")) {

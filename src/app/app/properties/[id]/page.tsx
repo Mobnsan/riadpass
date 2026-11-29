@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons";
 import { getPropertySettings, propertyState } from "@/lib/accounts";
 import { requireManager } from "@/lib/auth";
+import { listPhotos, MAX_PHOTOS } from "@/lib/photos";
 import { PropertySettingsForm } from "../../manage-forms";
+import { PhotoManager } from "../PhotoManager";
 
 export const metadata = { title: "Property settings" };
 
@@ -13,7 +15,7 @@ export default async function PropertySettingsPage({ params, searchParams }: { p
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const settings = await getPropertySettings(session, id);
   if (!settings) notFound();
-  const state = await propertyState(id);
+  const [state, photos] = await Promise.all([propertyState(id), listPhotos(id, session.orgId)]);
 
   return (
     <>
@@ -39,7 +41,8 @@ export default async function PropertySettingsPage({ params, searchParams }: { p
             <span>Online check-in is paused here because your plan covers fewer properties. <Link href="/app/plan">See plans</Link>.</span>
           </div>
         )}
-        <div className="max-w-[820px]">
+        <div className="flex max-w-[820px] flex-col gap-5">
+          <PhotoManager propertyId={id} photos={photos} max={MAX_PHOTOS} />
           <PropertySettingsForm values={settings} />
         </div>
       </div>

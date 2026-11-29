@@ -1,24 +1,42 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
+import { Icon, type IconName } from "@/components/icons";
 
-type FieldProps = { name: string; label: string; error?: string; hint?: string; className?: string } & React.InputHTMLAttributes<HTMLInputElement>;
+type FieldProps = { name: string; label: string; error?: string; hint?: string; className?: string; icon?: IconName; reveal?: boolean } & React.InputHTMLAttributes<HTMLInputElement>;
 
-export function Field({ name, label, error, hint, className = "", id, ...rest }: FieldProps) {
+export function Field({ name, label, error, hint, className = "", id, icon, reveal = false, type, ...rest }: FieldProps) {
   const auto = useId();
+  const [shown, setShown] = useState(false);
   const inputId = id ?? `f-${auto}`;
   const noteId = `${inputId}-note`;
+  const input = (
+    <input
+      id={inputId}
+      className={`input ${error ? "err" : ""} ${reveal ? "has-reveal" : ""}`}
+      name={name}
+      type={reveal && shown ? "text" : type}
+      aria-invalid={!!error}
+      aria-describedby={error || hint ? noteId : undefined}
+      {...rest}
+    />
+  );
   return (
     <div className={`field ${className}`}>
       <label className="label" htmlFor={inputId}>{label}</label>
-      <input
-        id={inputId}
-        className={`input ${error ? "err" : ""}`}
-        name={name}
-        aria-invalid={!!error}
-        aria-describedby={error || hint ? noteId : undefined}
-        {...rest}
-      />
+      {icon || reveal ? (
+        <div className="input-wrap">
+          {icon && <Icon name={icon} className="ico-s" />}
+          {input}
+          {reveal && (
+            <button type="button" className="reveal" onClick={() => setShown((v) => !v)} aria-label={shown ? "Hide password" : "Show password"} aria-pressed={shown}>
+              <Icon name={shown ? "eyeOff" : "eye"} className="ico-s" />
+            </button>
+          )}
+        </div>
+      ) : (
+        input
+      )}
       {error ? <span id={noteId} className="err-msg">{error}</span> : hint ? <span id={noteId} className="hint">{hint}</span> : null}
     </div>
   );

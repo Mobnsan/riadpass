@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await currentUser()) redirect("/app");
   const { google } = await searchParams;
   return (
-    <AuthShell photo="/photos/terrace-night.jpg" alt="Riad roof terrace at dusk facing the Koutoubia minaret" headline={<>Good morning.<br />Last night is ready to declare.</>}>
+    <AuthShell mode="login" eyebrow="Welcome back" title="Good to see you again." intro="Log in to see who is arriving tonight and which forms are waiting for you.">
       <LoginForm googleEnabled={googleConfig() !== null} googleError={google ? GOOGLE_ERRORS[google] : undefined} />
     </AuthShell>
   );

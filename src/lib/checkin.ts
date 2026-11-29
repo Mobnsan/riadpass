@@ -10,6 +10,7 @@ export type PublicProperty = {
   city: string;
   phone: string;
   coverImage: string;
+  photos: string[];
   languages: Language[];
 };
 
@@ -28,7 +29,11 @@ async function loadProperty(propertyId: string): Promise<PublicProperty> {
     const [p] = await tx<
       { id: string; name: string; address: string; city: string; phone: string; cover_image: string; languages: Language[] }[]
     >`select id, name, address, city, phone, cover_image, languages from properties where id = ${propertyId}`;
-    return { id: p.id, name: p.name, address: p.address, city: p.city, phone: p.phone, coverImage: p.cover_image, languages: p.languages };
+    const photos = await tx<{ storage_key: string }[]>`
+      select storage_key from property_photos where property_id = ${propertyId} order by position, created_at limit 12`;
+    const urls = photos.map((ph) => `/media/${ph.storage_key}`);
+    const ordered = p.cover_image && urls.includes(p.cover_image) ? [p.cover_image, ...urls.filter((u) => u !== p.cover_image)] : urls;
+    return { id: p.id, name: p.name, address: p.address, city: p.city, phone: p.phone, coverImage: p.cover_image, photos: ordered, languages: p.languages };
   });
 }
 

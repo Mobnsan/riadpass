@@ -141,6 +141,24 @@ export async function requireUser(): Promise<UserContext> {
   return user;
 }
 
+export function staffFromUser(user: UserContext | null): StaffSession | null {
+  if (!user?.orgId || !user.propertyId || user.suspended || user.mustChangePassword) return null;
+  return {
+    userId: user.userId,
+    orgId: user.orgId,
+    propertyId: user.propertyId,
+    role: user.role,
+    name: user.name,
+    email: user.email,
+    emailVerified: user.emailVerified,
+    orgName: user.orgName ?? "",
+    hasPassword: user.hasPassword,
+    mustChangePassword: user.mustChangePassword,
+    propertyCount: user.propertyCount,
+    platformAdmin: user.platformAdmin,
+  };
+}
+
 export async function requireStaff(options: { allowPasswordChange?: boolean } = {}): Promise<StaffSession> {
   const user = await requireUser();
   if (!user.orgId) redirect(user.platformAdmin ? "/admin" : "/welcome");

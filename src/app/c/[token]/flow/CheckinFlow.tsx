@@ -21,7 +21,7 @@ import { useLiveCamera } from "./LiveCamera";
 import { scanDocument, warmUpScanner } from "./scan";
 import { SignaturePad } from "./SignaturePad";
 
-type Property = { name: string; city: string; address: string; phone: string; coverImage: string; languages: Language[] };
+type Property = { name: string; city: string; address: string; phone: string; coverImage: string; photos: string[]; languages: Language[] };
 
 type Adult = {
   lastName: string;
@@ -441,8 +441,17 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
     screen = (
       <>
         <div className="cover" style={{ height: "min(56dvh, 460px)", minHeight: 300 }}>
-          <img src={cover} alt="" />
+          {property.photos.length > 1 ? (
+            <div className="gallery" data-testid="guest-gallery">
+              {property.photos.map((src, i) => <img key={src} src={src} alt="" loading={i === 0 ? "eager" : "lazy"} />)}
+            </div>
+          ) : (
+            <img src={cover} alt="" />
+          )}
           <div className="shade" />
+          {property.photos.length > 1 && (
+            <div className="gallery-dots" aria-hidden="true">{property.photos.map((src) => <span key={src} />)}</div>
+          )}
           <div className="on-photo flex justify-between" style={{ top: "calc(20px + env(safe-area-inset-top, 0px))" }}>
             <span className="photo-pill"><Icon name="pin" className="ico-s" />{property.city}</span>
             <span className="photo-pill">{t.language.onlineCheckin}</span>
@@ -489,7 +498,7 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
     screen = (
       <>
         <div className="cover" style={{ height: 250 }}>
-          <img src="/photos/terrace-lounge.jpg" alt="" />
+          <img src={property.photos[1] ?? property.photos[0] ?? "/photos/terrace-lounge.jpg"} alt="" />
           <div className="shade" />
         </div>
         <div className="absolute inset-x-0 top-0">{head(() => go("language"), true)}</div>

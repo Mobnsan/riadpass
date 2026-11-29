@@ -13,10 +13,11 @@ export function SignupForm({ googleEnabled, notice }: { googleEnabled: boolean; 
   const err = (f: string) => state.fields?.[f];
   return (
     <form onSubmit={action} className="auth-card" noValidate>
-      <div className="flex flex-col gap-1">
-        <h1 className="h1 text-[30px]">Create your account</h1>
-        <p className="text-[14px] muted">For hotels, riads, guest houses and furnished rentals. Start free, no card needed.</p>
-      </div>
+      <ol className="au-steps" aria-label="Three steps">
+        <li aria-current="step"><span>1</span>Your account</li>
+        <li><span>2</span>Your property</li>
+        <li><span>3</span>Your plan</li>
+      </ol>
       {notice && <div className={`note ${notice.tone}`} role="alert" data-testid="signup-notice">{notice.text}</div>}
       {googleEnabled && (
         <>
@@ -24,13 +25,13 @@ export function SignupForm({ googleEnabled, notice }: { googleEnabled: boolean; 
             <GoogleMark />
             Sign up with Google
           </a>
-          <GoogleDivider label="or with email" />
+          <GoogleDivider label="or with your email" />
         </>
       )}
-      <Field name="name" label="Your name" autoComplete="name" defaultValue={state.values?.name} error={err("name")} />
-      <Field name="email" label="Email" type="email" autoComplete="email" defaultValue={state.values?.email} error={err("email")} />
-      <Field name="password" label="Password" type="password" autoComplete="new-password" error={err("password")} hint={`At least ${MIN_PASSWORD_LENGTH} characters`} />
-      <Field name="confirm" label="Password again" type="password" autoComplete="new-password" error={err("confirm")} />
+      <Field name="name" label="Your name" icon="user" placeholder="Amina El Fassi" autoComplete="name" defaultValue={state.values?.name} error={err("name")} />
+      <Field name="email" label="Email" type="email" icon="mail" placeholder="you@yourriad.com" autoComplete="email" defaultValue={state.values?.email} error={err("email")} />
+      <Field name="password" label="Password" type="password" icon="lock" reveal autoComplete="new-password" error={err("password")} hint={`At least ${MIN_PASSWORD_LENGTH} characters`} />
+      <Field name="confirm" label="Password again" type="password" icon="lock" reveal autoComplete="new-password" error={err("confirm")} />
       <label className="flex items-start gap-2.5 text-[13.5px]">
         <input type="checkbox" name="terms" className="mt-1 h-4 w-4 flex-none accent-[var(--green)]" />
         <span>
@@ -40,9 +41,6 @@ export function SignupForm({ googleEnabled, notice }: { googleEnabled: boolean; 
       {err("terms") && <span className="err-msg -mt-2">{err("terms")}</span>}
       {state.error && <div className="note n-bad" role="alert">{state.error}</div>}
       <button className="btn btn-p btn-lg btn-block" disabled={pending}>{pending ? "Creating your account…" : "Create account"}</button>
-      <p className="border-t border-[var(--line)] pt-4 text-center text-[14px]">
-        Already have an account? <Link href="/login" className="font-semibold" style={{ color: "var(--green)" }}>Log in</Link>
-      </p>
     </form>
   );
 }

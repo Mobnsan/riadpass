@@ -36,6 +36,12 @@ const PATHS = {
   more: "M5 12h.01M12 12h.01M19 12h.01",
   settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
   swap: "M7 7h13l-4-4M17 17H4l4 4",
+  mail: "M3 6h18v12H3zM3 7l9 6 9-6",
+  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6",
+  eyeOff: "M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2",
+  image: "M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9.5h.01",
+  star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6",
 } as const;
 
 export type IconName = keyof typeof PATHS;
@@ -48,17 +54,31 @@ export function Icon({ name, className = "", label }: { name: IconName; classNam
   );
 }
 
-export function Logo({ variant = "green", className = "", withText = true }: { variant?: "green" | "light"; className?: string; withText?: boolean }) {
-  const tile = variant === "green" ? "#244B3A" : "#ffffff";
-  const arch = variant === "green" ? "#ffffff" : "#244B3A";
+export function LogoMark({ variant = "green", className = "h-8 w-8" }: { variant?: "green" | "light"; className?: string }) {
+  const tile = variant === "green" ? "#244B3A" : "#F4ECDB";
+  const star = variant === "green" ? "#D9B46A" : "#B08A43";
+  const door = variant === "green" ? "#FFFFFF" : "#244B3A";
   return (
-    <span className={`inline-flex items-center gap-[9px] text-[18px] font-semibold tracking-[-0.02em] ${className}`}>
-      <svg viewBox="0 0 32 32" aria-hidden="true" className="h-8 w-8 flex-none">
-        <rect width="32" height="32" rx="10" fill={tile} />
-        <path d="M10.5 25v-7.2c-2-2.2-1.6-10.8 5.5-10.8s7.5 8.6 5.5 10.8V25" fill="none" stroke={arch} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M13 17.6l2.3 2.3 4-4.4" fill="none" stroke="#C9A45C" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      {withText && <span>RiadPass</span>}
+    <svg viewBox="0 0 48 48" aria-hidden="true" className={`flex-none ${className}`}>
+      <rect width="48" height="48" rx="14" fill={tile} />
+      <g transform="translate(24 24)" fill="none" stroke={star} strokeWidth="2.3" strokeLinejoin="round">
+        <rect x="-11.5" y="-11.5" width="23" height="23" rx="1.5" />
+        <rect x="-11.5" y="-11.5" width="23" height="23" rx="1.5" transform="rotate(45)" />
+      </g>
+      <path d="M20.2 31.5v-6.6c-1.5-1.7-1.1-7.9 3.8-7.9s5.3 6.2 3.8 7.9v6.6z" fill={door} />
+    </svg>
+  );
+}
+
+export function Logo({ variant = "green", className = "", withText = true }: { variant?: "green" | "light"; className?: string; withText?: boolean }) {
+  return (
+    <span className={`inline-flex items-center gap-[9px] text-[19px] font-semibold tracking-[-0.03em] ${className}`} aria-label="RiadPass">
+      <LogoMark variant={variant} />
+      {withText && (
+        <span aria-hidden="true" style={{ color: variant === "green" ? "var(--ink)" : "#fff" }}>
+          Riad<span style={{ color: variant === "green" ? "#B08A43" : "#E3C27E" }}>Pass</span>
+        </span>
+      )}
     </span>
   );
 }

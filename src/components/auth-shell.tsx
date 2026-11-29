@@ -1,16 +1,59 @@
 import Link from "next/link";
-import { Logo } from "@/components/icons";
+import { Icon, type IconName, Logo } from "@/components/icons";
 
-export function AuthShell({ photo, alt, headline, children }: { photo: string; alt: string; headline: React.ReactNode; children: React.ReactNode }) {
+const SLIDES = [
+  { src: "/photos/terrace-night.jpg", alt: "Riad roof terrace at dusk facing the Koutoubia minaret" },
+  { src: "/photos/courtyard-pool.jpg", alt: "Riad courtyard with a turquoise pool" },
+  { src: "/photos/zellige-pool.jpg", alt: "Zellige tiles around a riad pool" },
+];
+
+const TRUST: { icon: IconName; text: string }[] = [
+  { icon: "lock", text: "ID photos never stored" },
+  { icon: "user", text: "Guests in 4 languages" },
+  { icon: "pin", text: "Made in Marrakech" },
+];
+
+export function AuthShell({ mode, eyebrow, title, intro, children }: { mode: "login" | "signup"; eyebrow: string; title: string; intro: string; children: React.ReactNode }) {
   return (
-    <div className="auth">
-      <div className="auth-photo">
-        <img src={photo} alt={alt} />
-        <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,0) 40%, rgba(0,0,0,.7))" }} />
-        <Link href="/" className="absolute left-7 top-7 text-white no-underline"><Logo variant="light" /></Link>
-        <p className="absolute bottom-8 left-8 right-8 text-[28px] font-semibold leading-tight tracking-[-0.03em]">{headline}</p>
-      </div>
-      <div className="auth-main">{children}</div>
+    <div className="au">
+      <section className="au-visual" aria-label="RiadPass">
+        <div className="au-arch">
+          <div className="au-slides">
+            {SLIDES.map((s, i) => (
+              <img key={s.src} src={s.src} alt={i === 0 ? s.alt : ""} style={{ animationDelay: `${i * 6}s` }} />
+            ))}
+          </div>
+          <div className="au-shade" />
+        </div>
+        <div className="au-top">
+          <Link href="/" className="no-underline" aria-label="RiadPass home"><Logo variant="light" /></Link>
+        </div>
+        <div className="au-story">
+          <span className="au-eyebrow">Riads · Dars · Maisons d&apos;hôtes</span>
+          <p className="au-headline">Every guest, declared by morning.</p>
+          <ul className="au-trust">
+            {TRUST.map((t) => (
+              <li key={t.text}><Icon name={t.icon} className="ico-s" />{t.text}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <main className="au-sheet">
+        <div className="au-panel">
+          <nav className="au-switch" aria-label="Log in or create an account">
+            <Link href="/login" aria-current={mode === "login" ? "page" : undefined}>Log in</Link>
+            <Link href="/signup" aria-current={mode === "signup" ? "page" : undefined}>Create account</Link>
+            <span className="au-switch-pill" data-mode={mode} aria-hidden="true" />
+          </nav>
+          <header className="flex flex-col gap-1.5">
+            <span className="au-eyebrow au-eyebrow-dark">{eyebrow}</span>
+            <h1 className="au-title">{title}</h1>
+            <p className="text-[14.5px] leading-relaxed muted">{intro}</p>
+          </header>
+          {children}
+        </div>
+      </main>
     </div>
   );
 }
