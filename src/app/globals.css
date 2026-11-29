@@ -1886,148 +1886,229 @@ a.side-prop:hover {
   color: var(--ink);
   box-shadow: 0 1px 2px rgba(27, 29, 23, 0.08);
 }
+.seg-off {
+  padding: 7px 14px;
+  font-size: 13.5px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.btn-spin {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  animation: spin 0.8s linear infinite;
+}
 .poster {
-  --poster-bg: #1f4334;
-  --poster-ink: #f4ecdb;
-  --poster-soft: #c9d6cd;
-  --poster-gold: #d9b46a;
+  --p-green: #1f4334;
+  --p-gold: #b08a43;
+  --p-ink: #1c1d18;
+  --p-soft: #5e6058;
   container-type: inline-size;
   width: 100%;
   max-width: 640px;
   aspect-ratio: 210 / 297;
-  background: var(--poster-bg);
-  color: var(--poster-ink);
+  display: flex;
+  flex-direction: column;
+  background: #fbf8f2;
+  color: var(--p-ink);
+  overflow: hidden;
   box-shadow: 0 18px 50px -18px rgba(27, 29, 23, 0.45);
   font-family: "Jost", "Poppins", system-ui, sans-serif;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
-.poster-white {
-  --poster-bg: #ffffff;
-  --poster-ink: #1c1d18;
-  --poster-soft: #5e6058;
-  --poster-gold: #9a7a3c;
-  border: 1px solid var(--line);
-}
-.poster-frame {
+.poster-photo {
   position: relative;
+  height: 25%;
+  flex: none;
+}
+.poster-photo ~ .poster-body {
+  gap: 1.4cqw;
+  padding-bottom: 2.4cqw;
+}
+.poster-photo ~ .poster-body .poster-welcome {
+  font-size: 6.6cqw;
+}
+.poster-photo ~ .poster-body .poster-qr {
+  width: 31cqw;
+  padding: 2.4cqw;
+}
+.poster-photo ~ .poster-body .poster-scan {
+  margin-block: 0.5cqw;
+}
+.poster-photo ~ .poster-body .poster-sub {
+  font-size: 2.5cqw;
+}
+.poster-photo img {
+  width: 100%;
   height: 100%;
-  padding: 9cqw 9cqw 7cqw;
+  object-fit: cover;
+  display: block;
+}
+.poster-body {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 3.4cqw;
+  padding: 6cqw 8cqw 3cqw;
+  gap: 2.4cqw;
 }
-.poster-frame::before,
-.poster-frame::after {
-  content: "";
-  position: absolute;
-  border: 0.25cqw solid var(--poster-gold);
-  pointer-events: none;
+.poster-photo + .poster-body {
+  padding-top: 0;
 }
-.poster-frame::before {
-  inset: 3.2cqw;
+.poster-eyebrow {
+  font-size: 2.1cqw;
+  font-weight: 500;
+  letter-spacing: 0.32em;
+  padding-left: 0.32em;
+  text-transform: uppercase;
+  color: var(--p-gold);
 }
-.poster-frame::after {
-  inset: 4.4cqw;
-  opacity: 0.45;
+.poster-photo + .poster-body .poster-eyebrow {
+  margin-top: 3.6cqw;
 }
-.poster-head {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.4cqw;
+.poster-welcome {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 600;
+  font-size: 7.4cqw;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--p-green);
+  max-width: 78cqw;
+  text-wrap: balance;
+}
+.poster-plain .poster-welcome {
+  font-size: 8.6cqw;
   margin-top: 2cqw;
 }
-.poster-name {
-  font-size: 5.4cqw;
-  font-weight: 400;
-  letter-spacing: 0.26em;
-  padding-left: 0.26em;
-  text-transform: uppercase;
-  line-height: 1.15;
+.poster-sub {
+  font-size: 2.8cqw;
+  line-height: 1.4;
+  color: var(--p-soft);
+  max-width: 66cqw;
 }
-.poster-city {
-  font-size: 2cqw;
-  font-weight: 500;
-  letter-spacing: 0.5em;
-  padding-left: 0.5em;
-  text-transform: uppercase;
-  color: var(--poster-gold);
+.poster-scan {
+  position: relative;
+  padding: 4.4cqw;
+  margin-block: 1.5cqw;
 }
-.poster-title {
-  display: flex;
-  align-items: center;
-  gap: 3cqw;
-  width: 100%;
-  margin-top: 2.5cqw;
-}
-.poster-title h1 {
-  font-size: 4.6cqw;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  padding-left: 0.2em;
+.poster-scan-label {
+  position: absolute;
+  font-size: 1.7cqw;
+  font-weight: 600;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: var(--poster-gold);
+  color: var(--p-green);
   white-space: nowrap;
 }
-.poster-rule {
-  flex: 1;
-  height: 0.25cqw;
-  background: var(--poster-gold);
-  opacity: 0.7;
+.poster-scan-top {
+  top: 0.8cqw;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.poster-scan-bottom {
+  bottom: 0.8cqw;
+  left: 50%;
+  transform: translateX(-50%) rotate(180deg);
+}
+.poster-scan-left {
+  left: 0.8cqw;
+  top: 50%;
+  writing-mode: vertical-rl;
+  transform: translateY(-50%) rotate(180deg);
+}
+.poster-scan-right {
+  right: 0.8cqw;
+  top: 50%;
+  writing-mode: vertical-rl;
+  transform: translateY(-50%);
 }
 .poster-qr {
-  width: 48cqw;
-  padding: 3.2cqw;
+  position: relative;
+  width: 40cqw;
+  padding: 3cqw;
   background: #fff;
-  border-radius: 2cqw;
-  outline: 0.25cqw solid var(--poster-gold);
-  outline-offset: 1.4cqw;
-  margin-block: 1.6cqw;
+  border: 0.5cqw solid var(--p-green);
+  border-radius: 3cqw;
 }
-.poster-white .poster-qr {
-  outline-color: var(--poster-gold);
+.poster-plain .poster-qr {
+  width: 46cqw;
 }
 .poster-qr svg {
   display: block;
   width: 100%;
   height: auto;
 }
-.poster-lead {
-  font-size: 3.1cqw;
-  line-height: 1.4;
-  max-width: 64cqw;
-  font-weight: 400;
+.poster-qr-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--p-green);
+  color: #f3dfb0;
+  border: 0.9cqw solid #fff;
+  border-radius: 22%;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 600;
+  font-size: 5cqw;
+  line-height: 1;
+}
+.poster-camera {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.2cqw;
+  font-size: 2.4cqw;
+  font-weight: 500;
+  color: var(--p-green);
+}
+.poster-camera .ico {
+  width: 3cqw;
+  height: 3cqw;
 }
 .poster-langs {
   display: flex;
   flex-direction: column;
-  gap: 1cqw;
-  font-size: 2.3cqw;
-  color: var(--poster-soft);
+  gap: 0.6cqw;
+  font-size: 2.1cqw;
+  color: var(--p-soft);
   line-height: 1.35;
+  margin-top: auto;
 }
 .poster-langs [lang="ar"] {
   font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
-  font-size: 2.6cqw;
+  font-size: 2.4cqw;
 }
-.poster-foot {
-  margin-top: auto;
+.poster-band {
+  flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.4cqw;
-  font-size: 1.9cqw;
-  color: var(--poster-soft);
+  gap: 1cqw;
+  padding: 3.6cqw 6cqw 4cqw;
+  background: var(--p-green);
+  color: #f4ecdb;
+  text-align: center;
 }
-.poster-by {
+.poster-band-name {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 5cqw;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+}
+.poster-band-by {
   font-size: 1.6cqw;
-  letter-spacing: 0.3em;
-  padding-left: 0.3em;
-  text-transform: uppercase;
-  color: var(--poster-gold);
+  letter-spacing: 0.06em;
+  color: #c9d6cd;
 }
 
 @media print {
