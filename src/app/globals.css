@@ -139,10 +139,10 @@ a {
 .btn:hover {
   background: #faf9f6;
   box-shadow: 0 1px 2px rgba(27, 29, 23, 0.05), 0 6px 14px -6px rgba(27, 29, 23, 0.18);
-  transform: translateY(-1px);
 }
 .btn:active {
-  transform: translateY(0) scale(0.97);
+  transform: none;
+  filter: brightness(0.96);
   box-shadow: 0 1px 1px rgba(27, 29, 23, 0.06);
   transition-duration: 80ms;
 }
@@ -1070,7 +1070,6 @@ div.plan-card {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 .hub-item:hover {
-  transform: translateY(-1px);
   box-shadow: 0 10px 24px -16px rgba(27, 29, 23, 0.35);
 }
 .hub-ico {
@@ -1276,7 +1275,7 @@ a.side-prop:hover {
   padding: 22px 32px 6px;
 }
 .content {
-  animation: page-in 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: sk-fade-in 0.2s ease both;
   padding: 18px 32px 48px;
   display: flex;
   flex-direction: column;
@@ -1899,46 +1898,6 @@ a.side-prop:hover {
     transform: translateY(6px);
   }
 }
-.ripple-host {
-  position: relative;
-}
-.ripple-box {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  pointer-events: none;
-}
-.ripple {
-  position: absolute;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.14;
-  transform: scale(0);
-  pointer-events: none;
-  animation: ripple 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
-}
-.btn-p .ripple,
-.btn-dark .ripple {
-  background: #fff;
-  opacity: 0.22;
-}
-@keyframes ripple {
-  to {
-    transform: scale(1);
-    opacity: 0;
-  }
-}
-.nav:active,
-.tabbar a:active,
-.hub-item:active,
-.admin-row:active,
-.round:active,
-.chip-check span:active,
-.plan-card:active {
-  transform: scale(0.97);
-  transition: transform 80ms ease;
-}
 .plan-card:has(input:checked) .plan-check {
   animation: pop 0.3s cubic-bezier(0.2, 0.8, 0.2, 1.4);
 }
@@ -1953,28 +1912,33 @@ a.side-prop:hover {
     transform: translateY(-4px) scale(0.98);
   }
 }
-.nav-progress {
+.route-spinner {
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0;
   z-index: 100;
-  height: 3px;
-  width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(247, 246, 242, 0.55);
   opacity: 0;
-  border-radius: 0 3px 3px 0;
-  background: linear-gradient(90deg, #c9a45c, #f3d58e);
-  box-shadow: 0 0 10px rgba(201, 164, 92, 0.6);
   pointer-events: none;
+  transition: opacity 0.2s ease;
 }
-.nav-progress.running {
+.route-spinner.show {
   opacity: 1;
-  width: 85%;
-  transition: width 8s cubic-bezier(0.1, 0.8, 0.2, 1), opacity 0.2s;
 }
-.nav-progress.running.done {
-  width: 100%;
-  opacity: 0;
-  transition: width 0.25s ease, opacity 0.3s ease 0.2s;
+.route-spinner span {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 3px solid rgba(36, 75, 58, 0.15);
+  border-top-color: var(--green);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   * {

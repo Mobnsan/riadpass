@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Suspense } from "react";
 import { Interactions } from "@/components/interactions";
 import "./globals.css";
 
@@ -29,9 +28,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         {children}
-        <Suspense fallback={null}>
-          <Interactions />
-        </Suspense>
+        <Interactions />
       </body>
     </html>
   );
