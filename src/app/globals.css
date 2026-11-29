@@ -1851,6 +1851,185 @@ a.side-prop:hover {
   }
 }
 
+.poster-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 16px 40px;
+}
+.poster-tools {
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 18px;
+}
+.seg {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: #e9e6dd;
+}
+.seg a {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.seg a[aria-current="true"] {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(27, 29, 23, 0.08);
+}
+.poster {
+  --poster-bg: #1f4334;
+  --poster-ink: #f4ecdb;
+  --poster-soft: #c9d6cd;
+  --poster-gold: #d9b46a;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 640px;
+  aspect-ratio: 210 / 297;
+  background: var(--poster-bg);
+  color: var(--poster-ink);
+  box-shadow: 0 18px 50px -18px rgba(27, 29, 23, 0.45);
+  font-family: "Jost", "Poppins", system-ui, sans-serif;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.poster-white {
+  --poster-bg: #ffffff;
+  --poster-ink: #1c1d18;
+  --poster-soft: #5e6058;
+  --poster-gold: #9a7a3c;
+  border: 1px solid var(--line);
+}
+.poster-frame {
+  position: relative;
+  height: 100%;
+  padding: 9cqw 9cqw 7cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3.4cqw;
+}
+.poster-frame::before,
+.poster-frame::after {
+  content: "";
+  position: absolute;
+  border: 0.25cqw solid var(--poster-gold);
+  pointer-events: none;
+}
+.poster-frame::before {
+  inset: 3.2cqw;
+}
+.poster-frame::after {
+  inset: 4.4cqw;
+  opacity: 0.45;
+}
+.poster-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4cqw;
+  margin-top: 2cqw;
+}
+.poster-name {
+  font-size: 5.4cqw;
+  font-weight: 400;
+  letter-spacing: 0.26em;
+  padding-left: 0.26em;
+  text-transform: uppercase;
+  line-height: 1.15;
+}
+.poster-city {
+  font-size: 2cqw;
+  font-weight: 500;
+  letter-spacing: 0.5em;
+  padding-left: 0.5em;
+  text-transform: uppercase;
+  color: var(--poster-gold);
+}
+.poster-title {
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+  width: 100%;
+  margin-top: 2.5cqw;
+}
+.poster-title h1 {
+  font-size: 4.6cqw;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  padding-left: 0.2em;
+  text-transform: uppercase;
+  color: var(--poster-gold);
+  white-space: nowrap;
+}
+.poster-rule {
+  flex: 1;
+  height: 0.25cqw;
+  background: var(--poster-gold);
+  opacity: 0.7;
+}
+.poster-qr {
+  width: 48cqw;
+  padding: 3.2cqw;
+  background: #fff;
+  border-radius: 2cqw;
+  outline: 0.25cqw solid var(--poster-gold);
+  outline-offset: 1.4cqw;
+  margin-block: 1.6cqw;
+}
+.poster-white .poster-qr {
+  outline-color: var(--poster-gold);
+}
+.poster-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.poster-lead {
+  font-size: 3.1cqw;
+  line-height: 1.4;
+  max-width: 64cqw;
+  font-weight: 400;
+}
+.poster-langs {
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+  font-size: 2.3cqw;
+  color: var(--poster-soft);
+  line-height: 1.35;
+}
+.poster-langs [lang="ar"] {
+  font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  font-size: 2.6cqw;
+}
+.poster-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4cqw;
+  font-size: 1.9cqw;
+  color: var(--poster-soft);
+}
+.poster-by {
+  font-size: 1.6cqw;
+  letter-spacing: 0.3em;
+  padding-left: 0.3em;
+  text-transform: uppercase;
+  color: var(--poster-gold);
+}
+
 @media print {
   .no-print {
     display: none !important;
@@ -1858,6 +2037,25 @@ a.side-prop:hover {
   body,
   html {
     background: #fff;
+  }
+  .app,
+  .main {
+    display: block !important;
+    min-height: 0 !important;
+  }
+  .poster-page {
+    padding: 0;
+    gap: 0;
+    display: block;
+  }
+  .poster {
+    max-width: none;
+    width: 100vw;
+    height: 100vh;
+    aspect-ratio: auto;
+    box-shadow: none;
+    border: 0;
+    break-inside: avoid;
   }
 }
 

@@ -236,7 +236,7 @@ async function reception(browser, reference, viewport, label) {
   check("link now shows as opened", await visible(page.locator(".pill.s-opened").first()));
 
   await page.goto(`${BASE}/app/share/poster`);
-  check("poster page", await visible(page.getByRole("heading", { name: "Check in from your phone" })));
+  check("poster page", await visible(page.getByRole("heading", { name: "Online check-in" })));
 
   await page.getByRole("button", { name: "Log out" }).first().click().catch(async () => {
     await page.goto(`${BASE}/app`);
