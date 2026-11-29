@@ -16,6 +16,15 @@ function check(name, condition, detail = "") {
   }
 }
 
+async function visible(locator, timeout = 10000) {
+  try {
+    await locator.waitFor({ state: "visible", timeout });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function shot(page, name) {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 }
@@ -49,7 +58,7 @@ async function guestFlow(browser) {
   await shot(page, "g3-stay");
   await page.getByRole("button", { name: "+", exact: true }).click();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
-  check("scan screen", await page.getByRole("heading", { name: "Scan your ID" }).isVisible());
+  check("scan screen", await visible(page.getByRole("heading", { name: "Scan your ID" })));
   await shot(page, "g4-scan");
   await page.getByRole("button", { name: "Type the details instead" }).click();
 
@@ -78,11 +87,11 @@ async function guestFlow(browser) {
   await shot(page, "g7-questions");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
 
-  check("companions lists adult 2 missing", await page.getByText("Adult 2").isVisible());
+  check("companions lists adult 2 missing", await visible(page.getByText("Adult 2")));
   check("continue disabled until all adults filled", await page.getByRole("button", { name: "Continue", exact: true }).isDisabled());
   await page.getByRole("button", { name: "Scan ID" }).click();
   await page.getByRole("button", { name: "Type the details instead" }).click();
-  check("adult 2 title", await page.getByRole("heading", { name: "Details of adult 2" }).isVisible());
+  check("adult 2 title", await visible(page.getByRole("heading", { name: "Details of adult 2" })));
   await page.getByLabel("Last name").fill("Testeur");
   await page.getByLabel("First names").fill("Paul");
   await page.getByLabel("Date of birth").fill("1988-09-30");
@@ -100,12 +109,12 @@ async function guestFlow(browser) {
   await page.getByRole("button", { name: "Continue", exact: true }).click();
 
   await page.getByRole("button", { name: "Next signature" }).click();
-  check("signature required", await page.getByText("Please sign in the box").isVisible());
+  check("signature required", await visible(page.getByText("Please sign in the box")));
   await sign(page);
   await page.getByRole("button", { name: /I declare on my honour/ }).click();
   await shot(page, "g9-sign");
   await page.getByRole("button", { name: "Next signature" }).click();
-  check("second signer prompt", await page.getByText("Hand the phone to Paul Testeur").isVisible());
+  check("second signer prompt", await visible(page.getByText("Hand the phone to Paul Testeur")));
   await sign(page);
   await page.getByRole("button", { name: /I declare on my honour/ }).click();
   await context.setOffline(true);
@@ -136,7 +145,7 @@ async function arabic(browser) {
   await page.getByRole("button", { name: "ابدأ التسجيل" }).click();
   const dir = await page.locator("main").getAttribute("dir");
   check("Arabic layout is right to left", dir === "rtl");
-  check("Arabic stay title", await page.getByRole("heading", { name: "متى ستقيم عندنا؟" }).isVisible());
+  check("Arabic stay title", await visible(page.getByRole("heading", { name: "متى ستقيم عندنا؟" })));
   await noHorizontalScroll(page, "arabic stay");
   await shot(page, "g3-arabic");
   await context.close();
@@ -146,9 +155,9 @@ async function linkStates(browser) {
   console.log("Expired and unknown links");
   const page = await browser.newPage({ locale: "en-GB" });
   await page.goto(`${BASE}/c/demo-expired-link-88213?lang=en`);
-  check("expired link message", await page.getByRole("heading", { name: "This check-in link has expired" }).isVisible());
+  check("expired link message", await visible(page.getByRole("heading", { name: "This check-in link has expired" })));
   await page.goto(`${BASE}/c/does-not-exist-123456?lang=en`);
-  check("unknown link message", await page.getByRole("heading", { name: "Link not found" }).isVisible());
+  check("unknown link message", await visible(page.getByRole("heading", { name: "Link not found" })));
   await page.close();
 }
 
@@ -190,17 +199,17 @@ async function reception(browser, reference, viewport, label) {
   await page.getByLabel("Room").fill("5");
   await page.getByRole("button", { name: "Confirm form" }).click();
   await page.getByText("This form will go into the next STDN file.").waitFor();
-  check("form confirmed", await page.locator(".pill.s-confirmed").first().isVisible());
+  check("form confirmed", await visible(page.locator(".pill.s-confirmed").first()));
 
   await page.getByRole("button", { name: "Undo confirmation" }).click();
   await page.getByRole("button", { name: "Confirm form" }).waitFor();
-  check("undo returns to review", await page.locator(".pill.s-to_review").first().isVisible());
+  check("undo returns to review", await visible(page.locator(".pill.s-to_review").first()));
 
   await page.getByRole("link", { name: "Edit" }).click();
   await page.getByLabel("Place of birth").fill("Nantes (44), France");
   await page.getByRole("button", { name: "Save changes" }).click();
   await page.getByText("Changes saved.").waitFor();
-  check("edit saved", await page.getByText("Nantes (44), France").first().isVisible());
+  check("edit saved", await visible(page.getByText("Nantes (44), France").first()));
 
   await page.getByRole("button", { name: "Reject this form" }).click();
   await page.getByRole("button", { name: "Duplicate form" }).click();
@@ -221,13 +230,13 @@ async function reception(browser, reference, viewport, label) {
 
   const guest = await browser.newPage({ locale: "en-GB" });
   await guest.goto(link);
-  check("new link opens the guest flow", await guest.getByRole("button", { name: "Continue", exact: true }).isVisible());
+  check("new link opens the guest flow", await visible(guest.getByRole("button", { name: "Continue", exact: true })));
   await guest.close();
   await page.reload();
-  check("link now shows as opened", await page.locator(".pill.s-opened").first().isVisible());
+  check("link now shows as opened", await visible(page.locator(".pill.s-opened").first()));
 
   await page.goto(`${BASE}/app/share/poster`);
-  check("poster page", await page.getByRole("heading", { name: "Check in from your phone" }).isVisible());
+  check("poster page", await visible(page.getByRole("heading", { name: "Check in from your phone" })));
 
   await page.getByRole("button", { name: "Log out" }).first().click().catch(async () => {
     await page.goto(`${BASE}/app`);
@@ -248,7 +257,7 @@ async function isolation(browser) {
   await page.getByRole("button", { name: "Log in" }).click();
   await page.waitForURL(`${BASE}/app`, { waitUntil: "commit" });
   await page.goto(`${BASE}/app/forms?q=Testeur`);
-  check("Fès manager sees no Zitoun guests", await page.getByText("No guest matches your search").isVisible());
+  check("Fès manager sees no Zitoun guests", await visible(page.getByText("No guest matches your search")));
   await context.close();
 }
 
@@ -267,11 +276,11 @@ async function googleSignIn(browser) {
   await page.goto(`${BASE}/login`);
   const button = page.getByTestId("google-login");
   if (!(await button.count())) {
-    check("login works without Google set up", await page.getByLabel("Email").isVisible());
+    check("login works without Google set up", await visible(page.getByLabel("Email")));
     await context.close();
     return;
   }
-  check("login page offers Google", await button.isVisible());
+  check("login page offers Google", await visible(button));
   let seen = null;
   let reply = () => ({});
   await context.route(/\/auth\/google(\?.*)?$/, async (route) => {
@@ -288,7 +297,7 @@ async function googleSignIn(browser) {
   const params = seen.searchParams;
   check("Google request uses PKCE, state and nonce", params.get("code_challenge_method") === "S256" && !!params.get("code_challenge") && !!params.get("state") && !!params.get("nonce"));
   check("Google sends people back to the callback", params.get("redirect_uri") === `${BASE}/auth/google/callback`);
-  check("cancelled Google sign-in is explained", await page.getByTestId("google-error").getByText("cancelled").isVisible());
+  check("cancelled Google sign-in is explained", await visible(page.getByTestId("google-error").getByText("cancelled")));
   await shot(page, "login-google");
 
   reply = () => ({ state: "forged-state", code: "x" });
@@ -303,13 +312,13 @@ async function googleSignIn(browser) {
 
   await staffLogin(page, "karim@dar-zitoun.test");
   await page.goto(`${BASE}/app/account`);
-  check("manager sees the Google card", await page.getByTestId("google-card").getByText("Not connected yet").isVisible());
+  check("manager sees the Google card", await visible(page.getByTestId("google-card").getByText("Not connected yet")));
   await noHorizontalScroll(page, "phone account");
   await shot(page, "account-manager");
   reply = (u) => ({ state: u.searchParams.get("state"), error: "access_denied" });
   await page.getByRole("link", { name: "Connect Google" }).click();
   await page.waitForURL(/\/app\/account\?google=cancelled/);
-  check("cancelled connection returns to the account page", await page.getByText("Nothing was changed").isVisible());
+  check("cancelled connection returns to the account page", await visible(page.getByText("Nothing was changed")));
   await context.close();
 
   const staff = await browser.newContext({ locale: "en-GB" });
@@ -317,7 +326,7 @@ async function googleSignIn(browser) {
   await staffLogin(desk, "salma@dar-zitoun.test");
   await desk.getByRole("link", { name: "Your account" }).first().click();
   await desk.waitForURL(/\/app\/account/);
-  check("receptionist is told Google is for managers", await desk.getByText("Available to managers").isVisible());
+  check("receptionist is told Google is for managers", await visible(desk.getByText("Available to managers")));
   await desk.goto(`${BASE}/auth/google?mode=link`);
   check("receptionist cannot start a Google connection", desk.url().includes("google=managers_only"));
   await staff.close();
@@ -351,13 +360,13 @@ async function accounts(browser) {
   await page.locator('input[name="terms"]').check();
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByText("The two passwords are different").waitFor();
-  check("sign-up rejects a short password", await page.getByText("Use at least 10 characters").isVisible());
+  check("sign-up rejects a short password", await visible(page.getByText("Use at least 10 characters")));
   await page.getByLabel("Password", { exact: true }).fill("a-strong-pass-123");
   await page.getByLabel("Password again").fill("a-strong-pass-123");
   await page.locator('input[name="terms"]').check();
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL(/\/welcome/);
-  check("new manager lands on the welcome step", await page.getByRole("heading", { name: /Welcome, Amina/ }).isVisible());
+  check("new manager lands on the welcome step", await visible(page.getByRole("heading", { name: /Welcome, Amina/ })));
   await noHorizontalScroll(page, "phone welcome");
   await shot(page, "welcome");
 
@@ -385,7 +394,7 @@ async function accounts(browser) {
   await page.getByLabel("City").fill("Agadir");
   await page.getByRole("button", { name: "Add property" }).click();
   await page.waitForURL(/\/app\/properties\/.+\?added=1/);
-  check("second property added and opened", await page.getByText("Riad Test Two is ready").isVisible());
+  check("second property added and opened", await visible(page.getByText("Riad Test Two is ready")));
   await page.getByLabel("STDN establishment number").fill("AG-01-00001");
   await page.getByLabel("Name guests see").fill("");
   await page.getByRole("button", { name: "Save changes" }).click();
@@ -422,7 +431,7 @@ async function accounts(browser) {
   await page.getByLabel("Password").fill(tempPassword);
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await page.waitForURL(/\/app\/password/);
-  check("first login forces a new password", await page.getByRole("heading", { name: "Choose your password" }).isVisible());
+  check("first login forces a new password", await visible(page.getByRole("heading", { name: "Choose your password" })));
   await page.goto(`${BASE}/app/forms`);
   check("nothing else opens before the password is changed", page.url().includes("/app/password"));
   await page.getByLabel("New password", { exact: true }).fill(tempPassword);
@@ -453,7 +462,7 @@ async function accounts(browser) {
 
   await staffLogin(page, "nadia@dar-lalla-fes.test");
   await page.goto(`${BASE}/app/properties`);
-  check("Free plan can't add a second property", await page.getByText("used all the properties on the Free plan").isVisible());
+  check("Free plan can't add a second property", await visible(page.getByText("used all the properties on the Free plan")));
   await logout(page);
 
   await page.goto(`${BASE}/login`);
@@ -466,7 +475,7 @@ async function accounts(browser) {
     await context.close();
     return;
   }
-  check("platform admin opens the admin screen", await page.getByRole("heading", { name: "Accounts" }).isVisible());
+  check("platform admin opens the admin screen", await visible(page.getByRole("heading", { name: "Accounts" })));
   await noHorizontalScroll(page, "phone admin");
   await page.getByLabel("Search accounts").fill(stamp);
   await page.getByRole("button", { name: "Filter" }).click();
@@ -478,7 +487,7 @@ async function accounts(browser) {
   await page.getByText("Saved").waitFor();
   const guest = await browser.newPage({ ...devices["iPhone 13"], locale: "en-GB" });
   await guest.goto(`${BASE}${secondQr}?lang=en`);
-  check("guest check-in pauses when the plan no longer covers the property", await guest.getByText("Online check-in is paused here").isVisible());
+  check("guest check-in pauses when the plan no longer covers the property", await visible(guest.getByText("Online check-in is paused here")));
   await guest.close();
   await page.getByLabel(/Suspend this account/).check();
   await page.getByRole("button", { name: "Save account" }).click();
