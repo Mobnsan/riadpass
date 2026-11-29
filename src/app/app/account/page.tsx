@@ -1,7 +1,9 @@
-import { GoogleMark, Icon } from "@/components/icons";
+import Link from "next/link";
+import { GoogleMark, Icon, type IconName } from "@/components/icons";
 import { getAccount, requireStaff } from "@/lib/auth";
 import { googleConfig } from "@/lib/google";
 import { logoutAction } from "../../login/actions";
+import { RenameOrganizationForm } from "../manage-forms";
 import { unlinkGoogleAction } from "./actions";
 
 export const metadata = { title: "Your account" };
@@ -18,10 +20,10 @@ const MESSAGES: Record<string, { tone: "n-info" | "n-bad"; text: string }> = {
   unlink_blocked: { tone: "n-bad", text: "Set a password before disconnecting Google, or you won't be able to log in." },
 };
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ google?: string }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ google?: string; password?: string }> }) {
   const session = await requireStaff();
-  const [account, { google }] = await Promise.all([getAccount(session), searchParams]);
-  const message = google ? MESSAGES[google] : undefined;
+  const [account, { google, password }] = await Promise.all([getAccount(session), searchParams]);
+  const message = password === "changed" ? { tone: "n-info" as const, text: "Your password has been changed." } : google ? MESSAGES[google] : undefined;
   const googleReady = googleConfig() !== null;
 
   return (
@@ -39,8 +41,40 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             {message.text}
           </div>
         )}
+        <nav className="hub" aria-label="Settings">
+          {(
+            [
+              ...(session.role === "manager" || session.propertyCount > 1
+                ? [{ href: "/app/properties", icon: "building", title: "Properties", body: session.role === "manager" ? "Add, switch and set up properties" : "Switch property" }]
+                : []),
+              ...(session.role === "manager"
+                ? [
+                    { href: "/app/team", icon: "team", title: "Team", body: "Receptionists and managers" },
+                    { href: "/app/plan", icon: "card", title: "Plan", body: "Your plan, trial and limits" },
+                  ]
+                : []),
+              { href: "/app/password", icon: "lock", title: account.hasPassword ? "Change password" : "Set a password", body: "How you log in" },
+              ...(session.platformAdmin ? [{ href: "/admin", icon: "shield", title: "Platform admin", body: "All RiadPass accounts" }] : []),
+            ] as { href: string; icon: IconName; title: string; body: string }[]
+          ).map((item) => (
+            <Link key={item.href} href={item.href} className="hub-item">
+              <span className="hub-ico"><Icon name={item.icon} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{item.title}</span>
+                <span className="block truncate text-[12.5px] muted">{item.body}</span>
+              </span>
+              <Icon name="forward" className="ico-s flex-none opacity-50" />
+            </Link>
+          ))}
+        </nav>
         <div className="split">
           <div className="wide flex flex-col gap-[22px]">
+            {session.role === "manager" && (
+              <section className="card flex flex-col gap-4">
+                <h2 className="h2">Business</h2>
+                <RenameOrganizationForm name={session.orgName} />
+              </section>
+            )}
             <section className="card flex flex-col gap-4">
               <h2 className="h2">Profile</h2>
               <dl className="grid gap-3 sm:grid-cols-3">

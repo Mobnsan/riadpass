@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { Logo } from "@/components/icons";
+import { Icon, Logo } from "@/components/icons";
+import { PlanPrice } from "@/components/plans";
+import { PLANS, TRIAL_DAYS } from "@/lib/plans";
 
 const STEPS = [
   { photo: "/photos/terrace-lounge.jpg", title: "Send a link or show the QR", body: "Paste the link into your usual WhatsApp welcome message, or print the QR code for reception." },
@@ -13,8 +15,9 @@ export default function HomePage() {
       <nav className="mx-auto flex max-w-[1160px] flex-wrap items-center gap-3 px-4 py-5 sm:px-6">
         <Logo />
         <div className="ms-auto flex gap-2">
-          <Link href="/privacy" className="btn btn-ghost hidden sm:inline-flex">Privacy</Link>
-          <Link href="/login" className="btn btn-dark">Log in</Link>
+          <Link href="#pricing" className="btn btn-ghost hidden sm:inline-flex">Pricing</Link>
+          <Link href="/login" className="btn btn-ghost">Log in</Link>
+          <Link href="/signup" className="btn btn-dark">Start free</Link>
         </div>
       </nav>
 
@@ -27,7 +30,7 @@ export default function HomePage() {
             <h1 className="text-[38px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[54px]">The fiche de police, filled in by your guests.</h1>
             <p className="max-w-[440px] text-[16px] opacity-90 sm:text-[17px]">Guests scan their passport on their phone and sign. You check, confirm, and keep everything ready for STDN each morning.</p>
             <div className="flex flex-wrap gap-2.5">
-              <Link href="/login" className="btn btn-lg" style={{ borderColor: "#fff" }}>Log in to reception</Link>
+              <Link href="/signup" className="btn btn-lg" style={{ borderColor: "#fff" }}>Create your free account</Link>
               <Link href="/c/demo-reception-qr-zitoun" className="btn btn-lg" style={{ background: "rgba(255,255,255,.16)", borderColor: "rgba(255,255,255,.3)", color: "#fff" }}>Try the guest check-in</Link>
             </div>
           </div>
@@ -63,6 +66,29 @@ export default function HomePage() {
               <div key={l} className="rounded-[22px] bg-white/10 p-4"><div className="text-[28px] font-semibold">{v}</div><div className="text-[13px] opacity-80">{l}</div></div>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section id="pricing" className="mx-auto max-w-[1160px] scroll-mt-6 px-4 py-10 sm:px-6">
+        <h2 className="max-w-[560px] text-[30px] font-semibold leading-tight tracking-[-0.03em] sm:text-[38px]">Simple plans, unlimited guest forms</h2>
+        <p className="mb-7 mt-2 max-w-[560px] text-[15px] muted">Pay for the properties you run, never per guest. Paid plans start with a {TRIAL_DAYS}-day free trial, no card needed.</p>
+        <div className="plan-grid">
+          {PLANS.map((plan) => (
+            <div key={plan.code} className={`plan-card ${plan.code === "pro" ? "is-featured" : ""}`}>
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-[15px] font-semibold">{plan.name}</span>
+                {plan.code === "pro" && <span className="pill s-to_review">Popular</span>}
+              </span>
+              <PlanPrice plan={plan} />
+              <span className="text-[13px] muted">{plan.tagline}</span>
+              <ul className="flex flex-1 flex-col gap-1.5 text-[13px]">
+                {plan.features.map((f) => (
+                  <li key={f} className="flex items-start gap-2"><Icon name="check" className="ico-s mt-[2px] flex-none text-[var(--green)]" />{f}</li>
+                ))}
+              </ul>
+              <Link href="/signup" className={`btn btn-block ${plan.code === "pro" ? "btn-p" : ""}`}>{plan.monthlyPriceMad ? "Start free trial" : "Start free"}</Link>
+            </div>
+          ))}
         </div>
       </section>
 

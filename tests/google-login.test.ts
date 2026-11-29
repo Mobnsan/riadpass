@@ -6,21 +6,19 @@ config({ path: [".env.local", ".env"], quiet: true });
 
 const url = process.env.APP_DATABASE_URL_UNPOOLED ?? process.env.APP_DATABASE_URL ?? "";
 const run = `test-${Date.now()}`;
+let organization = "";
 
 async function googleLogin(sub: string, email: string) {
-  const [rows] = await runTransaction<{ name: string; role: string }>(url, [{ text: "select name, role from find_user_for_google($1, $2)", params: [sub, email] }]);
-  return rows;
-}
-
-async function zitoun(): Promise<string> {
-  const [rows] = await runTransaction<{ property_id: string }>(url, [{ text: "select property_id from resolve_checkin_token($1)", params: ["demo-reception-qr-zitoun"] }]);
-  return rows[0].property_id;
+  const [rows] = await runTransaction<{ name: string; role: string; organization_id: string }>(url, [
+    { text: "select name, role, organization_id from find_user_for_google($1, $2)", params: [sub, email] },
+  ]);
+  if (rows[0]) organization = rows[0].organization_id;
+  return rows.map(({ name, role }) => ({ name, role }));
 }
 
 afterAll(async () => {
-  const property = await zitoun();
   await runTransaction(url, [
-    { text: "select set_config('app.property_id', $1, true)", params: [property] },
+    { text: "select set_config('app.org_id', $1, true)", params: [organization] },
     { text: "update users set google_sub = null where google_sub like 'test-%'" },
     { text: "delete from audit_log where action = 'google_linked' and detail->>'how' = 'matching email' and created_at > now() - interval '1 hour'" },
   ]);
@@ -49,9 +47,8 @@ describe("Google sign-in in the database", () => {
   });
 
   it("records the connection in the audit log", async () => {
-    const property = await zitoun();
     const [, rows] = await runTransaction<{ n: number }>(url, [
-      { text: "select set_config('app.property_id', $1, true)", params: [property] },
+      { text: "select set_config('app.org_id', $1, true)", params: [organization] },
       { text: "select count(*)::int as n from audit_log where action = 'google_linked' and created_at > now() - interval '5 minutes'" },
     ]);
     expect(rows[0].n).toBeGreaterThanOrEqual(1);

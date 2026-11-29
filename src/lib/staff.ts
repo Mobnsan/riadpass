@@ -1,6 +1,6 @@
 import "server-only";
 import type { StaffSession } from "./auth";
-import { type Tx, withProperty } from "./db";
+import { query, type Tx, withProperty } from "./db";
 import { addDays, todayIso, toIsoDate } from "./dates";
 import type { GuestStatus } from "./domain";
 import { newLinkToken } from "./tokens";
@@ -322,6 +322,11 @@ export async function listLinks(session: StaffSession) {
       select count(*)::int as qr_scans from checkin_sessions where link_id = ${qr.id} and submitted_at > now() - interval '7 days'`;
     return { personal, qr: mapLink(qr), qrFormsThisWeek: qr_scans };
   });
+}
+
+export async function propertyIsOpen(propertyId: string): Promise<boolean> {
+  const [row] = await query((sql) => sql<{ s: string }[]>`select property_state(${propertyId}) as s`);
+  return row.s === "active";
 }
 
 export async function createPersonalLink(session: StaffSession, label: string, expiryDays: number) {

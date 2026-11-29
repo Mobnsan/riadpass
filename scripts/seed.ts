@@ -27,33 +27,56 @@ async function main() {
   if (!url) throw new Error("MIGRATION_DATABASE_URL is not set");
   const password = process.env.SEED_PASSWORD ?? "riadpass-demo";
   const hash = await bcrypt.hash(password, 10);
+  const zitounOrg = randomUUID();
+  const fesOrg = randomUUID();
   const zitoun = randomUUID();
+  const annex = randomUUID();
   const fes = randomUUID();
   const salma = randomUUID();
+  const karim = randomUUID();
+  const nadia = randomUUID();
   const qr = randomUUID();
 
   const q: Query[] = [
-    { text: "delete from properties where slug in ('dar-zitoun', 'dar-lalla-fes')" },
     {
-      text: `insert into properties (id, name, slug, address, city, phone, stdn_number, cover_image) values
-             ($1, 'Riad Dar Zitoun', 'dar-zitoun', 'Derb Zitoun, Medina', 'Marrakech', '+212 5 24 00 00 00', 'MK-04-01872', '/photos/courtyard-pool.jpg'),
-             ($2, 'Dar Lalla Fès', 'dar-lalla-fes', 'Talaa Kebira', 'Fès', '', 'FE-02-00451', '/photos/zellige-pool.jpg')`,
-      params: [zitoun, fes],
+      text: `delete from organizations o where o.name in ('Dar Zitoun Group', 'Dar Lalla Fès')
+               or exists (select 1 from users u where u.organization_id = o.id and (u.email like '%@riadpass.test' or u.email like '%.test'))`,
+    },
+    { text: "delete from users where email like '%@riadpass.test' or email like '%.test'" },
+    { text: "delete from rate_limits" },
+    {
+      text: `insert into organizations (id, name, plan, paid_until) values
+             ($1, 'Dar Zitoun Group', 'pro', now() + interval '365 days'),
+             ($2, 'Dar Lalla Fès', 'free', null)`,
+      params: [zitounOrg, fesOrg],
     },
     {
-      text: `insert into users (id, property_id, name, email, password_hash, role) values
-             ($1, $2, 'Salma Idrissi', 'salma@dar-zitoun.test', $4, 'receptionist'),
-             (gen_random_uuid(), $2, 'Karim Benali', 'karim@dar-zitoun.test', $4, 'manager'),
-             (gen_random_uuid(), $3, 'Nadia Tazi', 'nadia@dar-lalla-fes.test', $4, 'manager')`,
-      params: [salma, zitoun, fes, hash],
+      text: `insert into properties (id, organization_id, name, slug, address, city, phone, stdn_number, cover_image, created_at) values
+             ($1, $4, 'Riad Dar Zitoun', 'dar-zitoun', 'Derb Zitoun, Medina', 'Marrakech', '+212 5 24 00 00 00', 'MK-04-01872', '/photos/courtyard-pool.jpg', now() - interval '2 days'),
+             ($2, $4, 'Dar Zitoun Annexe', 'dar-zitoun-annexe', 'Derb Sidi Bouloukat', 'Marrakech', '', '', '/photos/terrace-night.jpg', now() - interval '1 day'),
+             ($3, $5, 'Dar Lalla Fès', 'dar-lalla-fes', 'Talaa Kebira', 'Fès', '', 'FE-02-00451', '/photos/zellige-pool.jpg', now())`,
+      params: [zitoun, annex, fes, zitounOrg, fesOrg],
+    },
+    {
+      text: `insert into users (id, organization_id, name, email, password_hash, role, email_verified) values
+             ($1, $4, 'Salma Idrissi', 'salma@dar-zitoun.test', $6, 'receptionist', false),
+             ($2, $4, 'Karim Benali', 'karim@dar-zitoun.test', $6, 'manager', true),
+             ($3, $5, 'Nadia Tazi', 'nadia@dar-lalla-fes.test', $6, 'manager', true),
+             (gen_random_uuid(), null, 'RiadPass Admin', 'admin@riadpass.test', $6, 'manager', true)`,
+      params: [salma, karim, nadia, zitounOrg, fesOrg, hash],
+    },
+    {
+      text: "insert into user_properties (user_id, property_id) values ($1, $4), ($2, $4), ($2, $5), ($3, $6)",
+      params: [salma, karim, nadia, zitoun, annex, fes],
     },
     {
       text: `insert into checkin_links (id, property_id, token, type, label, expires_at, created_by) values
              ($1, $2, 'demo-reception-qr-zitoun', 'public_qr', '', null, $3),
              (gen_random_uuid(), $2, 'demo-personal-link-emma', 'personal', 'Emma Walsh', now() + interval '14 days', $3),
              (gen_random_uuid(), $2, 'demo-expired-link-88213', 'personal', 'Booking 88213', now() - interval '2 days', $3),
-             (gen_random_uuid(), $4, 'demo-reception-qr-fes', 'public_qr', '', null, null)`,
-      params: [qr, zitoun, salma, fes],
+             (gen_random_uuid(), $4, 'demo-reception-qr-fes', 'public_qr', '', null, null),
+             (gen_random_uuid(), $5, 'demo-reception-qr-annexe', 'public_qr', '', null, null)`,
+      params: [qr, zitoun, salma, fes, annex],
     },
   ];
 
@@ -90,7 +113,7 @@ async function main() {
 
   await runTransaction(url, q);
   console.log("Seeded demo data.");
-  console.log(`Staff logins (password: ${password}): salma@dar-zitoun.test (receptionist), karim@dar-zitoun.test (manager)`);
+  console.log(`Logins (password: ${password}): salma@dar-zitoun.test (receptionist), karim@dar-zitoun.test (manager), nadia@dar-lalla-fes.test (manager, Free plan), admin@riadpass.test (platform admin)`);
   console.log("Guest links: /c/demo-reception-qr-zitoun  /c/demo-personal-link-emma  /c/demo-expired-link-88213");
 }
 

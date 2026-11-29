@@ -24,6 +24,10 @@ export function formatDate(iso: string, locale = "en-GB", opts: Intl.DateTimeFor
   return new Intl.DateTimeFormat(locale, { ...opts, timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 }
 
+export function formatDay(value: Date | string, locale = "en-GB", opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }): string {
+  return new Intl.DateTimeFormat(locale, { ...opts, timeZone: PROPERTY_TIME_ZONE }).format(typeof value === "string" ? new Date(value) : value);
+}
+
 export function formatDateTime(value: Date | string, locale = "en-GB"): string {
   return new Intl.DateTimeFormat(locale, {
     day: "numeric",

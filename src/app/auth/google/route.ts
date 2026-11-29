@@ -1,21 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getSession, secret } from "@/lib/auth";
-import { FLOW_COOKIE, flowCookieOptions, googleConfig, sealFlow, startGoogleFlow } from "@/lib/google";
+import { currentUser, secret } from "@/lib/auth";
+import { FLOW_COOKIE, flowCookieOptions, type FlowMode, googleConfig, sealFlow, startGoogleFlow } from "@/lib/google";
 import { appOrigin } from "@/lib/url";
 
 export const dynamic = "force-dynamic";
 
+const BACK: Record<FlowMode, string> = { login: "/login", link: "/app/account", signup: "/signup" };
+
 export async function GET(request: NextRequest) {
   const origin = await appOrigin();
+  const asked = request.nextUrl.searchParams.get("mode");
+  const mode: FlowMode = asked === "link" || asked === "signup" ? asked : "login";
   const config = googleConfig();
-  const linking = request.nextUrl.searchParams.get("mode") === "link";
-  if (!config) return NextResponse.redirect(`${origin}${linking ? "/app/account" : "/login"}?google=unavailable`);
-  if (linking) {
-    const session = await getSession();
-    if (!session) return NextResponse.redirect(`${origin}/login`);
-    if (session.role !== "manager") return NextResponse.redirect(`${origin}/app/account?google=managers_only`);
+  if (!config) return NextResponse.redirect(`${origin}${BACK[mode]}?google=unavailable`);
+  if (mode === "link") {
+    const user = await currentUser();
+    if (!user) return NextResponse.redirect(`${origin}/login`);
+    if (user.role !== "manager" || !user.orgId) return NextResponse.redirect(`${origin}/app/account?google=managers_only`);
   }
-  const { url, flow } = await startGoogleFlow(config.clientId, `${origin}/auth/google/callback`, linking ? "link" : "login");
+  const { url, flow } = await startGoogleFlow(config.clientId, `${origin}/auth/google/callback`, mode);
   const response = NextResponse.redirect(url);
   response.headers.set("cache-control", "no-store");
   response.cookies.set(FLOW_COOKIE, await sealFlow(flow, secret()), flowCookieOptions());

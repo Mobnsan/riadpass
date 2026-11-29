@@ -43,15 +43,31 @@ export default async function CheckinPage({ params, searchParams }: { params: Pr
   const property = state.kind === "not_found" ? null : state.property;
   const cover = state.kind === "used" ? "/photos/terrace-night.jpg" : property?.coverImage || "/photos/courtyard-pool.jpg";
   const title =
-    state.kind === "expired" ? t.errors.expiredTitle : state.kind === "used" ? t.errors.usedTitle : state.kind === "revoked" ? t.errors.revokedTitle : t.errors.notFoundTitle;
+    state.kind === "expired"
+      ? t.errors.expiredTitle
+      : state.kind === "used"
+        ? t.errors.usedTitle
+        : state.kind === "revoked"
+          ? t.errors.revokedTitle
+          : state.kind === "paused"
+            ? t.errors.pausedTitle
+            : t.errors.notFoundTitle;
   const body =
-    state.kind === "expired" ? t.errors.expiredBody : state.kind === "used" ? t.errors.usedBody : state.kind === "revoked" ? t.errors.revokedBody : t.errors.notFoundBody;
+    state.kind === "expired"
+      ? t.errors.expiredBody
+      : state.kind === "used"
+        ? t.errors.usedBody
+        : state.kind === "revoked"
+          ? t.errors.revokedBody
+          : state.kind === "paused"
+            ? t.errors.pausedBody
+            : t.errors.notFoundBody;
 
   return (
     <div className="guest-shell">
       <main className="guest-phone" dir={t.dir} lang={language}>
         <div className="cover" style={{ height: 300 }}>
-          <img src={cover} alt="" style={state.kind === "expired" || state.kind === "revoked" ? { filter: "grayscale(.35)" } : undefined} />
+          <img src={cover} alt="" style={state.kind === "expired" || state.kind === "revoked" || state.kind === "paused" ? { filter: "grayscale(.35)" } : undefined} />
           <div className="shade" />
           {property && <div className="on-photo" style={{ top: "calc(22px + env(safe-area-inset-top, 0px))" }}><span className="photo-pill">{property.name}</span></div>}
         </div>

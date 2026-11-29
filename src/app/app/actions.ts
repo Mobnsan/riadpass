@@ -9,6 +9,7 @@ import { DOCUMENT_TYPES } from "@/lib/domain";
 import {
   confirmGuest,
   createPersonalLink,
+  propertyIsOpen,
   regeneratePublicQr,
   rejectGuest,
   reopenGuest,
@@ -91,6 +92,7 @@ export async function createLinkAction(_prev: ActionState & { token?: string }, 
   const days = Number(form.get("days") ?? 14);
   if (!label) return { error: "Add the guest or booking name so you can recognise the link later." };
   if (![1, 3, 7, 14, 30].includes(days)) return { error: "Choose how long the link stays open." };
+  if (!(await propertyIsOpen(session.propertyId))) return { error: "Online check-in is paused for this property, so new links can't be created." };
   const { token } = await createPersonalLink(session, label, days);
   revalidatePath("/app/share");
   return { ok: "Link ready", token };
@@ -105,6 +107,7 @@ export async function revokeLinkAction(form: FormData) {
 
 export async function regenerateQrAction() {
   const session = await requireStaff();
+  if (!(await propertyIsOpen(session.propertyId))) return;
   await regeneratePublicQr(session);
   revalidatePath("/app/share");
 }

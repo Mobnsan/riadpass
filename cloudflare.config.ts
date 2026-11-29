@@ -22,6 +22,7 @@ export default defineConfig({
       }),
       SESSION_SECRET: bindings.secret(),
       ...(process.env.GOOGLE_CLIENT_ID ? { GOOGLE_CLIENT_ID: bindings.secret(), GOOGLE_CLIENT_SECRET: bindings.secret() } : {}),
+      ...(process.env.PLATFORM_ADMIN_EMAILS ? { PLATFORM_ADMIN_EMAILS: bindings.secret() } : {}),
     },
   }),
 });

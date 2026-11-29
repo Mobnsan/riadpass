@@ -19,6 +19,7 @@ jobs:
       HYPERDRIVE_ID: 886c98eb05084ba0aadca901aea89428
       GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      PLATFORM_ADMIN_EMAILS: ${{ secrets.PLATFORM_ADMIN_EMAILS }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,4 +36,7 @@ jobs:
         run: |
           npx cf workers secrets update GOOGLE_CLIENT_ID --worker riadpass --text "$GOOGLE_CLIENT_ID" --type secret_text --quiet
           npx cf workers secrets update GOOGLE_CLIENT_SECRET --worker riadpass --text "$GOOGLE_CLIENT_SECRET" --type secret_text --quiet
+      - name: Store the platform admin list on the Worker
+        if: ${{ env.PLATFORM_ADMIN_EMAILS != '' }}
+        run: npx cf workers secrets update PLATFORM_ADMIN_EMAILS --worker riadpass --text "$PLATFORM_ADMIN_EMAILS" --type secret_text --quiet
       - run: npx cf deploy --force

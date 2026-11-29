@@ -37,7 +37,7 @@ Requirements: Node.js 20+, PostgreSQL 14+.
 npm install
 ```
 
-Create a `.env.local` file (git ignores it) with `APP_DATABASE_URL` (app role), `MIGRATION_DATABASE_URL` (owner role), `APP_DB_PASSWORD` and `SESSION_SECRET` (at least 32 random characters).
+Create a `.env.local` file (git ignores it) with `APP_DATABASE_URL` (app role), `MIGRATION_DATABASE_URL` (owner role), `APP_DB_PASSWORD`, `SESSION_SECRET` (at least 32 random characters) and optionally `PLATFORM_ADMIN_EMAILS` (comma-separated emails that may open /admin; they must sign in with a verified email such as Google).
 
 Create the database and two roles (the owner runs migrations, the app role is the one the website uses and is subject to row-level security):
 

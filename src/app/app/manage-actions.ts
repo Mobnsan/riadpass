@@ -1,0 +1,169 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import {
+  addProperty,
+  addTeamMember,
+  choosePlan,
+  getPropertySettings,
+  removeMember,
+  renameOrganization,
+  resetMemberPassword,
+  setMemberAccess,
+  updatePropertySettings,
+} from "@/lib/accounts";
+import { changePassword, checkPassword, loadUserContext, requireManager, requireStaff, startSession } from "@/lib/auth";
+import { MIN_PASSWORD_LENGTH } from "@/lib/auth-rules";
+import { LANGUAGES } from "@/lib/domain";
+import { PLAN_CODES } from "@/lib/plans";
+
+export type FormState = { ok?: string; error?: string; fields?: Record<string, string> };
+export type SecretState = FormState & { password?: string; email?: string; name?: string };
+
+const uuid = z.string().uuid();
+
+function fieldErrors(error: z.ZodError): Record<string, string> {
+  const fields: Record<string, string> = {};
+  for (const issue of error.issues) fields[String(issue.path[0])] ??= issue.message;
+  return fields;
+}
+
+export async function switchPropertyAction(form: FormData) {
+  const session = await requireStaff();
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) return;
+  const ctx = await loadUserContext(session.userId, id.data);
+  if (ctx?.propertyId !== id.data) return;
+  await startSession({ userId: session.userId, orgId: session.orgId, propertyId: id.data, role: session.role, name: session.name });
+  revalidatePath("/app", "layout");
+  redirect(String(form.get("next") ?? "") === "settings" ? `/app/properties/${id.data}` : "/app");
+}
+
+const propertySchema = z.object({
+  name: z.string().trim().min(2, "Enter the property name").max(120),
+  city: z.string().trim().min(2, "Enter the city").max(80),
+  address: z.string().trim().max(200),
+  phone: z.string().trim().max(40),
+});
+
+export async function addPropertyAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const session = await requireManager();
+  const parsed = propertySchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { fields: fieldErrors(parsed.error) };
+  const id = await addProperty(session, parsed.data);
+  if (!id) return { error: "Your plan doesn't allow another property. Choose a bigger plan first." };
+  await startSession({ userId: session.userId, orgId: session.orgId, propertyId: id, role: session.role, name: session.name });
+  revalidatePath("/app", "layout");
+  redirect(`/app/properties/${id}?added=1`);
+}
+
+const settingsSchema = propertySchema.extend({
+  id: uuid,
+  stdnNumber: z.string().trim().max(40),
+  languages: z.array(z.enum(LANGUAGES)).min(1, "Keep at least one language"),
+  qrHourlyLimit: z.coerce.number().int().min(1, "At least 1").max(500, "At most 500"),
+  linkExpiryDays: z.coerce.number().int().min(1, "At least 1 day").max(90, "At most 90 days"),
+});
+
+export async function updatePropertyAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const session = await requireManager();
+  const parsed = settingsSchema.safeParse({ ...Object.fromEntries(form), languages: form.getAll("languages") });
+  if (!parsed.success) return { fields: fieldErrors(parsed.error) };
+  if (!(await getPropertySettings(session, parsed.data.id))) return { error: "Unknown property." };
+  await updatePropertySettings(session, parsed.data);
+  revalidatePath("/app", "layout");
+  return { ok: "Saved" };
+}
+
+export async function choosePlanAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const session = await requireManager();
+  const plan = z.enum(PLAN_CODES).safeParse(form.get("plan"));
+  if (!plan.success) return { error: "Choose a plan." };
+  const ok = await choosePlan(session, plan.data);
+  revalidatePath("/app", "layout");
+  return ok ? { ok: "Plan updated" } : { error: "The plan couldn't be changed." };
+}
+
+export async function renameOrganizationAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const session = await requireManager();
+  const name = z.string().trim().min(2, "Enter your business name").max(120).safeParse(form.get("organizationName"));
+  if (!name.success) return { fields: { organizationName: name.error.issues[0].message } };
+  await renameOrganization(session, name.data);
+  revalidatePath("/app", "layout");
+  return { ok: "Saved" };
+}
+
+const memberSchema = z.object({
+  name: z.string().trim().min(2, "Enter their name").max(80),
+  email: z.string().trim().toLowerCase().email("Enter a valid email address").max(200),
+  role: z.enum(["receptionist", "manager"]),
+  propertyIds: z.array(uuid),
+});
+
+export async function addMemberAction(_prev: SecretState, form: FormData): Promise<SecretState> {
+  const session = await requireManager();
+  const parsed = memberSchema.safeParse({ ...Object.fromEntries(form), propertyIds: form.getAll("propertyIds") });
+  if (!parsed.success) return { fields: fieldErrors(parsed.error) };
+  const result = await addTeamMember(session, parsed.data);
+  if (!result.ok) {
+    return result.error === "email_taken"
+      ? { fields: { email: "This email already has a RiadPass account." } }
+      : { fields: { propertyIds: "Choose at least one property for a receptionist." } };
+  }
+  revalidatePath("/app/team");
+  return { ok: "Added", password: result.password, email: parsed.data.email, name: parsed.data.name };
+}
+
+export async function setAccessAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const session = await requireManager();
+  const parsed = z
+    .object({ id: uuid, role: z.enum(["receptionist", "manager"]), propertyIds: z.array(uuid) })
+    .safeParse({ id: form.get("id"), role: form.get("role"), propertyIds: form.getAll("propertyIds") });
+  if (!parsed.success) return { error: "Check the role and properties." };
+  if (parsed.data.role === "receptionist" && parsed.data.propertyIds.length === 0) return { error: "Choose at least one property for a receptionist." };
+  const ok = await setMemberAccess(session, parsed.data.id, parsed.data.role, parsed.data.propertyIds);
+  revalidatePath("/app/team");
+  return ok ? { ok: "Access updated" } : { error: "You can't change your own access." };
+}
+
+export async function resetMemberPasswordAction(_prev: SecretState, form: FormData): Promise<SecretState> {
+  const session = await requireManager();
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) return { error: "Unknown person." };
+  const password = await resetMemberPassword(session, id.data);
+  if (!password) return { error: "You can't reset your own password here. Use Change password." };
+  revalidatePath("/app/team");
+  return { ok: "Reset", password, email: String(form.get("email") ?? ""), name: String(form.get("name") ?? "") };
+}
+
+export async function removeMemberAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const session = await requireManager();
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) return { error: "Unknown person." };
+  const ok = await removeMember(session, id.data);
+  revalidatePath("/app/team");
+  return ok ? { ok: "Removed" } : { error: "This person can't be removed." };
+}
+
+export async function changePasswordAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const session = await requireStaff({ allowPasswordChange: true });
+  const current = String(form.get("current") ?? "");
+  const next = String(form.get("password") ?? "");
+  const confirm = String(form.get("confirm") ?? "");
+  const fields: Record<string, string> = {};
+  if (session.hasPassword && !session.mustChangePassword && !(await checkPassword(session.userId, session.orgId, current))) {
+    fields.current = "That isn't your current password.";
+  }
+  if (next.length < MIN_PASSWORD_LENGTH) fields.password = `Use at least ${MIN_PASSWORD_LENGTH} characters`;
+  else if (next.length > 200) fields.password = "Too long";
+  else if (session.mustChangePassword && session.hasPassword && (await checkPassword(session.userId, session.orgId, next))) {
+    fields.password = "Choose a new password, not the temporary one.";
+  }
+  if (confirm !== next) fields.confirm = "The two passwords are different";
+  if (Object.keys(fields).length) return { fields };
+  await changePassword(session, next);
+  revalidatePath("/app", "layout");
+  redirect(session.mustChangePassword ? "/app" : "/app/account?password=changed");
+}

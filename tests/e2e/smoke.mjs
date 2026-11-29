@@ -252,12 +252,12 @@ async function isolation(browser) {
   await context.close();
 }
 
-async function staffLogin(page, email) {
+async function staffLogin(page, email, password = "riadpass-demo") {
   await page.goto(`${BASE}/login`);
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("riadpass-demo");
+  await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in", exact: true }).click();
-  await page.waitForURL(`${BASE}/app`, { waitUntil: "commit" });
+  await page.waitForURL(/\/(app|suspended|welcome|admin)/, { waitUntil: "commit" });
 }
 
 async function googleSignIn(browser) {
@@ -323,11 +323,183 @@ async function googleSignIn(browser) {
   await staff.close();
 }
 
+async function logout(page) {
+  await page.goto(`${BASE}/auth/logout`);
+  await page.waitForURL(/\/login/);
+}
+
+async function accounts(browser) {
+  console.log("Sign-up, plans, properties and team");
+  const stamp = Date.now().toString(36);
+  const ownerEmail = `owner-${stamp}@e2e.riadpass.test`;
+  const deskEmail = `desk-${stamp}@e2e.riadpass.test`;
+  const business = `E2E Stays ${stamp}`;
+  const context = await browser.newContext({ ...devices["iPhone 13"], locale: "en-GB" });
+  const page = await context.newPage();
+
+  await page.goto(`${BASE}/login`);
+  await page.getByRole("link", { name: "Create an account" }).click();
+  await page.waitForURL(/\/signup/);
+  await noHorizontalScroll(page, "phone signup");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.locator(".err-msg").first().waitFor();
+  check("sign-up explains what is missing", (await page.locator(".err-msg").count()) >= 3);
+  await page.getByLabel("Your name").fill("Amina Test");
+  await page.getByLabel("Email").fill(ownerEmail);
+  await page.getByLabel("Password", { exact: true }).fill("short");
+  await page.getByLabel("Password again").fill("different");
+  await page.locator('input[name="terms"]').check();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByText("The two passwords are different").waitFor();
+  check("sign-up rejects a short password", await page.getByText("Use at least 10 characters").isVisible());
+  await page.getByLabel("Password", { exact: true }).fill("a-strong-pass-123");
+  await page.getByLabel("Password again").fill("a-strong-pass-123");
+  await page.locator('input[name="terms"]').check();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.waitForURL(/\/welcome/);
+  check("new manager lands on the welcome step", await page.getByRole("heading", { name: /Welcome, Amina/ }).isVisible());
+  await noHorizontalScroll(page, "phone welcome");
+  await shot(page, "welcome");
+
+  await page.goto(`${BASE}/app`);
+  check("staff area waits until the account is set up", page.url().includes("/welcome"));
+  await page.getByRole("button", { name: "Start using RiadPass" }).click();
+  await page.locator(".err-msg").first().waitFor();
+  check("welcome step validates", (await page.locator(".err-msg").count()) >= 3);
+  await page.getByLabel("Business name").fill(business);
+  await page.getByLabel("Property name").fill("Riad Test One");
+  await page.getByLabel("City").fill("Essaouira");
+  await page.locator('.plan-card[data-plan="basic"]').click();
+  await page.getByRole("button", { name: "Start using RiadPass" }).click();
+  await page.waitForURL(/\/app\?welcome=1/);
+  check("account created and reception opens", (await page.getByText("Riad Test One").count()) > 0);
+
+  await page.goto(`${BASE}/app/plan`);
+  const planCard = page.getByTestId("current-plan");
+  check("plan page shows the Basic trial", (await planCard.getByText("Basic").count()) > 0 && (await planCard.getByText("Trial").count()) > 0);
+  await noHorizontalScroll(page, "phone plan");
+
+  await page.goto(`${BASE}/app/properties`);
+  check("properties page shows usage", (await page.getByTestId("property-usage").innerText()).includes("1 of 3"));
+  await page.getByLabel("Property name").fill("Riad Test Two");
+  await page.getByLabel("City").fill("Agadir");
+  await page.getByRole("button", { name: "Add property" }).click();
+  await page.waitForURL(/\/app\/properties\/.+\?added=1/);
+  check("second property added and opened", await page.getByText("Riad Test Two is ready").isVisible());
+  await page.getByLabel("STDN establishment number").fill("AG-01-00001");
+  await page.getByLabel("Name guests see").fill("");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByText("Enter the property name").waitFor();
+  check("a failed save keeps what was typed", (await page.getByLabel("STDN establishment number").inputValue()) === "AG-01-00001");
+  await page.getByLabel("Name guests see").fill("Riad Test Two");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByText("Saved").waitFor();
+  check("property settings saved", true);
+  await page.goto(`${BASE}/app/share`);
+  const secondQr = await page.getByRole("link", { name: "Check in a guest on this device" }).getAttribute("href");
+
+  await page.goto(`${BASE}/app/properties`);
+  check("both properties listed", (await page.getByTestId("property-card").count()) === 2);
+  await noHorizontalScroll(page, "phone properties");
+  await shot(page, "properties");
+  await page.getByTestId("property-card").filter({ hasText: "Riad Test One" }).getByRole("button", { name: "Switch here" }).click();
+  await page.waitForURL(`${BASE}/app`);
+  check("switched back to the first property", (await page.locator(".mobile-bar").innerText()).includes("Riad Test One"));
+
+  await page.goto(`${BASE}/app/team`);
+  await page.getByLabel("Name").fill("Youssef Desk");
+  await page.getByLabel("Email").fill(deskEmail);
+  await page.getByRole("button", { name: "Add to team" }).click();
+  await page.getByTestId("temp-password").waitFor();
+  const tempPassword = (await page.getByTestId("temp-password-value").innerText()).trim();
+  check("temporary password shown once", /^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/.test(tempPassword));
+  check("team lists the new receptionist", (await page.getByTestId("member").filter({ hasText: deskEmail }).count()) === 1);
+  await noHorizontalScroll(page, "phone team");
+  await shot(page, "team");
+
+  await logout(page);
+  await page.getByLabel("Email").fill(deskEmail);
+  await page.getByLabel("Password").fill(tempPassword);
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await page.waitForURL(/\/app\/password/);
+  check("first login forces a new password", await page.getByRole("heading", { name: "Choose your password" }).isVisible());
+  await page.goto(`${BASE}/app/forms`);
+  check("nothing else opens before the password is changed", page.url().includes("/app/password"));
+  await page.getByLabel("New password", { exact: true }).fill(tempPassword);
+  await page.getByLabel("New password again").fill(tempPassword);
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await page.getByText("Choose a new password, not the temporary one.").waitFor();
+  check("temporary password can't be kept", true);
+  await page.getByLabel("New password", { exact: true }).fill("desk-password-123");
+  await page.getByLabel("New password again").fill("desk-password-123");
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await page.waitForURL(`${BASE}/app`);
+  check("receptionist reaches reception", (await page.locator(".mobile-bar").innerText()).includes("Riad Test One"));
+  await page.goto(`${BASE}/app/team`);
+  check("receptionist cannot open the team page", !page.url().includes("/app/team"));
+  await page.goto(`${BASE}/app/plan`);
+  check("receptionist cannot open the plan page", !page.url().includes("/app/plan"));
+  await logout(page);
+
+  await page.goto(`${BASE}/signup`);
+  await page.getByLabel("Your name").fill("Someone Else");
+  await page.getByLabel("Email").fill(ownerEmail.toUpperCase());
+  await page.getByLabel("Password", { exact: true }).fill("another-pass-123");
+  await page.getByLabel("Password again").fill("another-pass-123");
+  await page.locator('input[name="terms"]').check();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByText("An account already uses this email").waitFor();
+  check("an email can't be registered twice", true);
+
+  await staffLogin(page, "nadia@dar-lalla-fes.test");
+  await page.goto(`${BASE}/app/properties`);
+  check("Free plan can't add a second property", await page.getByText("used all the properties on the Free plan").isVisible());
+  await logout(page);
+
+  await page.goto(`${BASE}/login`);
+  await page.getByLabel("Email").fill("admin@riadpass.test");
+  await page.getByLabel("Password").fill("riadpass-demo");
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await page.waitForURL(/\/(admin|welcome)/);
+  if (!page.url().includes("/admin")) {
+    check("platform admin not configured here (skipped admin checks)", true);
+    await context.close();
+    return;
+  }
+  check("platform admin opens the admin screen", await page.getByRole("heading", { name: "Accounts" }).isVisible());
+  await noHorizontalScroll(page, "phone admin");
+  await page.getByLabel("Search accounts").fill(stamp);
+  await page.getByRole("button", { name: "Filter" }).click();
+  await page.getByTestId("admin-org").filter({ hasText: business }).click();
+  await page.waitForURL(/\/admin\/.+/);
+  await shot(page, "admin-account");
+  await page.getByLabel("Trial ends").fill("2020-01-01");
+  await page.getByRole("button", { name: "Save account" }).click();
+  await page.getByText("Saved").waitFor();
+  const guest = await browser.newPage({ ...devices["iPhone 13"], locale: "en-GB" });
+  await guest.goto(`${BASE}${secondQr}?lang=en`);
+  check("guest check-in pauses when the plan no longer covers the property", await guest.getByText("Online check-in is paused here").isVisible());
+  await guest.close();
+  await page.getByLabel(/Suspend this account/).check();
+  await page.getByRole("button", { name: "Save account" }).click();
+  await page.getByText("Add a reason for the suspension.").waitFor();
+  check("suspension needs a reason", await page.getByLabel(/Suspend this account/).isChecked());
+  await page.getByLabel(/Reason/).fill("E2E test");
+  await page.getByRole("button", { name: "Save account" }).click();
+  await page.getByText("Saved").waitFor();
+  await logout(page);
+
+  await staffLogin(page, ownerEmail, "a-strong-pass-123");
+  await page.goto(`${BASE}/app`);
+  check("suspended account is locked out", page.url().includes("/suspended"));
+  await context.close();
+}
+
 async function publicPages(browser) {
   console.log("Public pages");
   for (const [vp, label] of [[{ width: 390, height: 844 }, "phone"], [{ width: 1280, height: 900 }, "desktop"]]) {
     const page = await browser.newPage({ viewport: vp });
-    for (const path of ["/", "/privacy", "/terms", "/login"]) {
+    for (const path of ["/", "/privacy", "/terms", "/login", "/signup"]) {
       await page.goto(`${BASE}${path}`);
       await noHorizontalScroll(page, `${label} ${path}`);
     }
@@ -361,6 +533,7 @@ try {
   await reception(browser, reference, { width: 820, height: 1180 }, "tablet");
   await isolation(browser);
   await googleSignIn(browser);
+  await accounts(browser);
   await publicPages(browser);
 } catch (err) {
   failures.push(String(err?.stack ?? err));

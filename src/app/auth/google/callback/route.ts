@@ -1,9 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createSessionToken, getSession, linkGoogle, secret, SESSION_COOKIE, sessionCookieOptions, signInWithGoogle } from "@/lib/auth";
-import { exchangeCode, FLOW_COOKIE, flowCookieOptions, type GoogleIdentity, googleConfig, openFlow, verifyGoogleIdToken } from "@/lib/google";
+import { createSessionToken, currentUser, linkGoogle, secret, SESSION_COOKIE, sessionCookieOptions, signInWithGoogle, signUpWithGoogle, type TokenSession } from "@/lib/auth";
+import { exchangeCode, FLOW_COOKIE, flowCookieOptions, type FlowMode, type GoogleIdentity, googleConfig, openFlow, verifyGoogleIdToken } from "@/lib/google";
 import { appOrigin } from "@/lib/url";
 
 export const dynamic = "force-dynamic";
+
+const BACK: Record<FlowMode, string> = { login: "/login", link: "/app/account", signup: "/signup" };
 
 function redirectTo(url: string): NextResponse {
   const response = NextResponse.redirect(url);
@@ -12,12 +14,18 @@ function redirectTo(url: string): NextResponse {
   return response;
 }
 
+async function signedIn(origin: string, session: TokenSession, to: string): Promise<NextResponse> {
+  const response = redirectTo(`${origin}${to}`);
+  response.cookies.set(SESSION_COOKIE, await createSessionToken(session), sessionCookieOptions());
+  return response;
+}
+
 export async function GET(request: NextRequest) {
   const origin = await appOrigin();
   const params = request.nextUrl.searchParams;
   const flow = await openFlow(request.cookies.get(FLOW_COOKIE)?.value, secret());
-  const back = flow?.mode === "link" ? "/app/account" : "/login";
-  const fail = (reason: string) => redirectTo(`${origin}${back}?google=${reason}`);
+  const back = BACK[flow?.mode ?? "login"];
+  const fail = (reason: string, to = back) => redirectTo(`${origin}${to}?google=${reason}`);
 
   const config = googleConfig();
   if (!config) return fail("unavailable");
@@ -36,16 +44,18 @@ export async function GET(request: NextRequest) {
   }
 
   if (flow.mode === "link") {
-    const session = await getSession();
-    if (!session) return redirectTo(`${origin}/login`);
-    if (session.role !== "manager") return fail("managers_only");
-    const result = await linkGoogle(session, identity);
+    const user = await currentUser();
+    if (!user) return redirectTo(`${origin}/login`);
+    if (user.role !== "manager" || !user.orgId) return fail("managers_only");
+    const result = await linkGoogle({ userId: user.userId, orgId: user.orgId }, identity);
     return redirectTo(`${origin}/app/account?google=${result}`);
   }
 
-  const session = await signInWithGoogle(identity);
-  if (!session) return fail("no_account");
-  const response = redirectTo(`${origin}/app`);
-  response.cookies.set(SESSION_COOKIE, await createSessionToken(session), sessionCookieOptions());
-  return response;
+  const existing = await signInWithGoogle(identity);
+  if (existing) return signedIn(origin, existing, "/app");
+  if (flow.mode === "login") return fail("no_account", "/signup");
+
+  const created = await signUpWithGoogle(identity);
+  if (created.kind === "email_taken") return fail("email_taken");
+  return signedIn(origin, created.session, "/welcome");
 }

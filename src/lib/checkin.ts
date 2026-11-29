@@ -18,6 +18,7 @@ export type LinkState =
   | { kind: "expired"; property: PublicProperty; expiredAt: string }
   | { kind: "used"; property: PublicProperty; usedAt: string; reference: string | null }
   | { kind: "revoked"; property: PublicProperty }
+  | { kind: "paused"; property: PublicProperty }
   | { kind: "not_found" };
 
 type TokenRow = { link_id: string; property_id: string; link_type: "personal" | "public_qr"; link_status: string; expires_at: Date | null };
@@ -35,9 +36,13 @@ export async function resolveLink(token: string, options: { markOpened?: boolean
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return { kind: "not_found" };
   const [row] = await query((sql) => sql<TokenRow[]>`select * from resolve_checkin_token(${token})`);
   if (!row) return { kind: "not_found" };
-  const property = await loadProperty(row.property_id);
+  const [property, state] = await Promise.all([
+    loadProperty(row.property_id),
+    query((sql) => sql<{ s: string }[]>`select property_state(${row.property_id}) as s`).then((r) => r[0].s),
+  ]);
 
   if (row.link_status === "revoked") return { kind: "revoked", property };
+  if (state !== "active") return { kind: "paused", property };
 
   if (row.link_status === "used") {
     const [info] = await withProperty(row.property_id, (tx) =>
@@ -63,7 +68,7 @@ export async function resolveLink(token: string, options: { markOpened?: boolean
 
 export type SubmitResult =
   | { ok: true; reference: string }
-  | { ok: false; error: "not_found" | "expired" | "used" | "revoked" | "rate_limited" };
+  | { ok: false; error: "not_found" | "expired" | "used" | "revoked" | "paused" | "rate_limited" };
 
 export async function submitCheckin(token: string, input: SubmissionInput, meta: { ip: string; viaReception: boolean }): Promise<SubmitResult> {
   const state = await resolveLink(token);

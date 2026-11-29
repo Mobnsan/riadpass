@@ -10,7 +10,7 @@ const FLOW_SECONDS = 600;
 export const FLOW_COOKIE = "rp_google";
 
 export type GoogleConfig = { clientId: string; clientSecret: string };
-export type FlowMode = "login" | "link";
+export type FlowMode = "login" | "link" | "signup";
 export type GoogleFlow = { state: string; nonce: string; verifier: string; mode: FlowMode };
 export type GoogleIdentity = { sub: string; email: string; name: string };
 
@@ -61,7 +61,7 @@ export async function openFlow(token: string | undefined, key: Uint8Array): Prom
     const { payload } = await jwtVerify(token, key, { algorithms: ["HS256"] });
     const { state, nonce, verifier, mode } = payload;
     if (typeof state !== "string" || typeof nonce !== "string" || typeof verifier !== "string") return null;
-    if (mode !== "login" && mode !== "link") return null;
+    if (mode !== "login" && mode !== "link" && mode !== "signup") return null;
     return { state, nonce, verifier, mode };
   } catch {
     return null;

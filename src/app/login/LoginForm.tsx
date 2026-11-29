@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
+import { GoogleDivider } from "@/components/auth-shell";
 import { GoogleMark } from "@/components/icons";
 import { loginAction } from "./actions";
 
@@ -15,12 +17,7 @@ export function LoginForm({ googleEnabled, googleError }: { googleEnabled: boole
             <GoogleMark />
             Continue with Google
           </a>
-          <p className="-mt-1 text-center text-[12px] muted">For managers</p>
-          <div className="flex items-center gap-3 text-[12px] muted" aria-hidden="true">
-            <span className="h-px flex-1 bg-[var(--line)]" />
-            or with email
-            <span className="h-px flex-1 bg-[var(--line)]" />
-          </div>
+          <GoogleDivider label="or with email" />
         </>
       )}
       {googleError && (
@@ -44,7 +41,10 @@ export function LoginForm({ googleEnabled, googleError }: { googleEnabled: boole
       <button className="btn btn-p btn-lg btn-block" disabled={pending}>
         {pending ? "Logging in…" : "Log in"}
       </button>
-      <p className="text-center text-[13px] muted">Forgot your password? Ask your riad manager to reset it.</p>
+      <p className="text-center text-[13px] muted">Forgot your password? Receptionists: ask your manager to reset it. Managers: contact RiadPass support.</p>
+      <p className="border-t border-[var(--line)] pt-4 text-center text-[14px]">
+        New to RiadPass? <Link href="/signup" className="font-semibold" style={{ color: "var(--green)" }}>Create an account</Link>
+      </p>
     </form>
   );
 }

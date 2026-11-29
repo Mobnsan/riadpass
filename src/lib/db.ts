@@ -31,3 +31,13 @@ export async function withProperty<T>(propertyId: string, fn: (tx: Tx) => Promis
       })) as T,
   );
 }
+
+export async function withOrg<T>(orgId: string, fn: (tx: Tx) => Promise<T>, propertyId?: string): Promise<T> {
+  return query(
+    async (sql) =>
+      (await sql.begin(async (tx) => {
+        await tx`select set_config('app.org_id', ${orgId}, true), set_config('app.property_id', ${propertyId ?? ""}, true)`;
+        return fn(tx);
+      })) as T,
+  );
+}

@@ -1,0 +1,35 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { rateLimit, signUpWithPassword, startSession } from "@/lib/auth";
+import { MIN_PASSWORD_LENGTH } from "@/lib/auth-rules";
+import { clientIp } from "@/lib/request";
+
+export type SignupState = { error?: string; fields?: Record<string, string>; values?: { name: string; email: string } };
+
+const schema = z.object({
+  name: z.string().trim().min(2, "Enter your full name").max(80),
+  email: z.string().trim().toLowerCase().email("Enter a valid email address").max(200),
+  password: z.string().min(MIN_PASSWORD_LENGTH, `Use at least ${MIN_PASSWORD_LENGTH} characters`).max(200),
+  confirm: z.string(),
+  terms: z.literal("on", { message: "Accept the terms to continue" }),
+});
+
+export async function signupAction(_prev: SignupState, form: FormData): Promise<SignupState> {
+  const raw = Object.fromEntries(form) as Record<string, string>;
+  const values = { name: String(raw.name ?? ""), email: String(raw.email ?? "") };
+  const parsed = schema.safeParse(raw);
+  const fields: Record<string, string> = {};
+  if (!parsed.success) for (const issue of parsed.error.issues) fields[String(issue.path[0])] ??= issue.message;
+  if (raw.password && raw.confirm !== raw.password) fields.confirm = "The two passwords are different";
+  if (!parsed.success || Object.keys(fields).length) return { fields, values };
+
+  if (!(await rateLimit(`signup:ip:${await clientIp()}`, 10, 60 * 60))) {
+    return { error: "Too many accounts created from this connection. Try again in an hour.", values };
+  }
+  const session = await signUpWithPassword(parsed.data.name, parsed.data.email, parsed.data.password);
+  if (!session) return { fields: { email: "An account already uses this email. Log in instead." }, values };
+  await startSession(session);
+  redirect("/welcome");
+}

@@ -334,7 +334,7 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
         setDone(result);
         return;
       }
-      if (body.error === "used" || body.error === "expired" || body.error === "revoked" || body.error === "not_found") {
+      if (body.error === "used" || body.error === "expired" || body.error === "revoked" || body.error === "paused" || body.error === "not_found") {
         saveJson(draftKey, null);
         window.location.reload();
         return;
