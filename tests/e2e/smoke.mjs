@@ -433,7 +433,7 @@ async function accounts(browser) {
   await page.waitForURL(/\/app\/password/);
   check("first login forces a new password", await visible(page.getByRole("heading", { name: "Choose your password" })));
   await page.goto(`${BASE}/app/forms`);
-  check("nothing else opens before the password is changed", page.url().includes("/app/password"));
+  check("nothing else opens before the password is changed", await page.waitForURL(/\/app\/password/, { timeout: 10000 }).then(() => true, () => false));
   await page.getByLabel("New password", { exact: true }).fill(tempPassword);
   await page.getByLabel("New password again").fill(tempPassword);
   await page.getByRole("button", { name: "Save and continue" }).click();
@@ -445,9 +445,9 @@ async function accounts(browser) {
   await page.waitForURL(`${BASE}/app`);
   check("receptionist reaches reception", (await page.locator(".mobile-bar").innerText()).includes("Riad Test One"));
   await page.goto(`${BASE}/app/team`);
-  check("receptionist cannot open the team page", !page.url().includes("/app/team"));
+  check("receptionist cannot open the team page", await page.waitForURL(`${BASE}/app`, { timeout: 10000 }).then(() => true, () => false));
   await page.goto(`${BASE}/app/plan`);
-  check("receptionist cannot open the plan page", !page.url().includes("/app/plan"));
+  check("receptionist cannot open the plan page", await page.waitForURL(`${BASE}/app`, { timeout: 10000 }).then(() => true, () => false));
   await logout(page);
 
   await page.goto(`${BASE}/signup`);
