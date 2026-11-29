@@ -28,6 +28,7 @@ export default defineConfig({
       PHOTOS_S3_SECRET_ACCESS_KEY: bindings.secret(),
       ...(process.env.GOOGLE_CLIENT_ID ? { GOOGLE_CLIENT_ID: bindings.secret(), GOOGLE_CLIENT_SECRET: bindings.secret() } : {}),
       ...(process.env.PLATFORM_ADMIN_EMAILS ? { PLATFORM_ADMIN_EMAILS: bindings.secret() } : {}),
+      ...(process.env.TEST_EMAIL_DOMAINS ? { TEST_EMAIL_DOMAINS: bindings.secret() } : {}),
     },
   }),
 });

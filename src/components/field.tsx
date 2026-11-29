@@ -41,3 +41,28 @@ export function Field({ name, label, error, hint, className = "", id, icon, reve
     </div>
   );
 }
+
+export function EmailSuggestion({ suggestion, warned, label }: { suggestion?: string; warned?: string; label?: string }) {
+  return (
+    <>
+      {warned && <input type="hidden" name="email_warned" value={warned} />}
+      {suggestion && (
+        <button
+          type="button"
+          className="btn btn-sm self-start -mt-2"
+          data-testid="email-suggestion"
+          onClick={(e) => {
+            const input = e.currentTarget.form?.elements.namedItem("email");
+            if (input instanceof HTMLInputElement) {
+              input.value = suggestion;
+              input.focus();
+            }
+            e.currentTarget.hidden = true;
+          }}
+        >
+          {label ?? `Use ${suggestion}`}
+        </button>
+      )}
+    </>
+  );
+}

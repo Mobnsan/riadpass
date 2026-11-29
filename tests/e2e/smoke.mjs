@@ -364,6 +364,18 @@ async function accounts(browser) {
   await page.getByLabel("Password", { exact: true }).fill("a-strong-pass-123");
   await page.getByLabel("Password again").fill("a-strong-pass-123");
   await page.locator('input[name="terms"]').check();
+  await page.getByLabel("Email").fill("amina@gmial.com");
+  await page.getByRole("button", { name: "Create account" }).click();
+  check("sign-up spots a typo in the email", await visible(page.getByText("Did you mean amina@gmail.com?")));
+  await page.getByTestId("email-suggestion").click();
+  check("one tap fixes the typo", (await page.getByLabel("Email").inputValue()) === "amina@gmail.com");
+  await page.getByLabel("Email").fill("amina@no-such-riad-domain-7f3k2.com");
+  await page.getByRole("button", { name: "Create account" }).click();
+  check("sign-up refuses a domain that can't receive mail", await visible(page.getByText("can't receive mail")));
+  await page.getByLabel("Email").fill("amina@yopmail.com");
+  await page.getByRole("button", { name: "Create account" }).click();
+  check("sign-up refuses a temporary inbox", await visible(page.getByText("not a temporary inbox")));
+  await page.getByLabel("Email").fill(ownerEmail);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL(/\/welcome/);
   check("new accounts start in French", await visible(page.getByRole("heading", { name: /Bienvenue, Amina/ })));
@@ -605,6 +617,14 @@ async function publicPages(browser) {
     }
     await page.goto(`${BASE}/`);
     await shot(page, `${label}-home`);
+    await page.close();
+  }
+  for (const width of [320, 360]) {
+    const page = await browser.newPage({ viewport: { width, height: 700 } });
+    await page.goto(`${BASE}/`);
+    const rows = await page.evaluate(() => new Set([...document.querySelectorAll(".site-nav a")].filter((a) => a.offsetParent).map((a) => Math.round(a.getBoundingClientRect().top))).size);
+    check(`${width}px home header stays on one row`, rows === 1, `(${rows} rows)`);
+    await noHorizontalScroll(page, `${width}px /`);
     await page.close();
   }
 }

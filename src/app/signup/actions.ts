@@ -4,9 +4,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { rateLimit, signUpWithPassword, startSession } from "@/lib/auth";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-rules";
+import { checkEmail, emailProblem } from "@/lib/email-check";
 import { clientIp } from "@/lib/request";
 
-export type SignupState = { error?: string; fields?: Record<string, string>; values?: { name: string; email: string } };
+export type SignupState = { error?: string; fields?: Record<string, string>; values?: { name: string; email: string }; suggestion?: string; warned?: string };
 
 const schema = z.object({
   name: z.string().trim().min(2, "Enter your full name").max(80),
@@ -24,6 +25,16 @@ export async function signupAction(_prev: SignupState, form: FormData): Promise<
   if (!parsed.success) for (const issue of parsed.error.issues) fields[String(issue.path[0])] ??= issue.message;
   if (raw.password && raw.confirm !== raw.password) fields.confirm = "The two passwords are different";
   if (!parsed.success || Object.keys(fields).length) return { fields, values };
+
+  const verdict = await checkEmail(parsed.data.email, { allowTypo: raw.email_warned === parsed.data.email });
+  if (!verdict.ok) {
+    return {
+      fields: { email: emailProblem(verdict) ?? "" },
+      values,
+      suggestion: verdict.reason === "typo" ? verdict.suggestion : undefined,
+      warned: verdict.reason === "typo" ? parsed.data.email : undefined,
+    };
+  }
 
   if (!(await rateLimit(`signup:ip:${await clientIp()}`, 10, 60 * 60))) {
     return { error: "Too many accounts created from this connection. Try again in an hour.", values };

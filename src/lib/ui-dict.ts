@@ -1,5 +1,9 @@
 export const DICTIONARY: Record<"fr" | "ar", Record<string, string>> = {
   fr: {
+    "Did you mean {suggestion}? Fix it, or submit again to keep what you typed.": "Vouliez-vous dire {suggestion} ? Corrigez-le, ou validez à nouveau pour garder ce que vous avez saisi.",
+    "Use a permanent email address, not a temporary inbox.": "Utilisez une adresse e-mail permanente, pas une boîte temporaire.",
+    "This email address can't receive mail. Check the part after the @.": "Cette adresse ne peut pas recevoir d’e-mails. Vérifiez la partie après le @.",
+    "Use {email}": "Utiliser {email}",
     "\"{name}\" couldn't be read. Try a JPEG or PNG photo.": "Impossible de lire « {name} ». Essayez une photo JPEG ou PNG.",
     "(you)": "(vous)",
     "+1 adult": "+1 adulte",
@@ -467,6 +471,10 @@ export const DICTIONARY: Record<"fr" | "ar", Record<string, string>> = {
     "{who} replaced the reception QR code": "{who} a remplacé le QR code de la réception"
   },
   ar: {
+    "Did you mean {suggestion}? Fix it, or submit again to keep what you typed.": "هل تقصد {suggestion}؟ صحّحه، أو أرسل مرة أخرى للاحتفاظ بما كتبته.",
+    "Use a permanent email address, not a temporary inbox.": "استخدم بريدًا إلكترونيًا دائمًا، وليس صندوق بريد مؤقتًا.",
+    "This email address can't receive mail. Check the part after the @.": "لا يمكن لهذا العنوان استقبال الرسائل. تحقّق من الجزء بعد @.",
+    "Use {email}": "استخدم {email}",
     "\"{name}\" couldn't be read. Try a JPEG or PNG photo.": "تعذّرت قراءة «{name}». جرّب صورة JPEG أو PNG.",
     "(you)": "(أنت)",
     "+1 adult": "+1 بالغ",

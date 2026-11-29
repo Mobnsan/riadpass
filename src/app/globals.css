@@ -205,6 +205,18 @@ a {
   font-size: 13px;
   padding: 0 14px;
 }
+@media (max-width: 639px) {
+  .site-nav .nav-wide {
+    display: none;
+  }
+  .site-nav .btn {
+    min-height: 40px;
+    padding: 0 12px;
+  }
+  .site-nav > div {
+    gap: 4px;
+  }
+}
 .btn-block {
   width: 100%;
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useFormAction } from "@/components/use-form-action";
 import { GoogleDivider } from "@/components/auth-shell";
-import { Field } from "@/components/field";
+import { EmailSuggestion, Field } from "@/components/field";
 import { GoogleMark } from "@/components/icons";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-rules";
 import { signupAction } from "./actions";
@@ -30,6 +30,7 @@ export function SignupForm({ googleEnabled, notice }: { googleEnabled: boolean; 
       )}
       <Field name="name" label="Your name" icon="user" placeholder="Amina El Fassi" autoComplete="name" defaultValue={state.values?.name} error={err("name")} />
       <Field name="email" label="Email" type="email" icon="mail" placeholder="you@yourriad.com" autoComplete="email" defaultValue={state.values?.email} error={err("email")} />
+      <EmailSuggestion suggestion={state.suggestion} warned={state.warned} />
       <Field name="password" label="Password" type="password" icon="lock" reveal autoComplete="new-password" error={err("password")} hint={`At least ${MIN_PASSWORD_LENGTH} characters`} />
       <Field name="confirm" label="Password again" type="password" icon="lock" reveal autoComplete="new-password" error={err("confirm")} />
       <label className="flex items-start gap-2.5 text-[13.5px]">

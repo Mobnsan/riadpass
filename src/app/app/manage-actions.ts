@@ -19,10 +19,11 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/auth-rules";
 import { LANGUAGES } from "@/lib/domain";
 import { deletePhoto, movePhoto, setCoverPhoto } from "@/lib/photos";
 import { PLAN_CODES } from "@/lib/plans";
+import { checkEmail, emailProblem } from "@/lib/email-check";
 import { translator } from "@/lib/ui-lang";
 
 export type FormState = { ok?: string; error?: string; fields?: Record<string, string> };
-export type SecretState = FormState & { password?: string; email?: string; name?: string };
+export type SecretState = FormState & { password?: string; email?: string; name?: string; suggestion?: string; warned?: string };
 
 const uuid = z.string().uuid();
 
@@ -113,6 +114,11 @@ export async function addMemberAction(_prev: SecretState, form: FormData): Promi
   const t = translator(session.uiLang);
   const parsed = memberSchema.safeParse({ ...Object.fromEntries(form), propertyIds: form.getAll("propertyIds") });
   if (!parsed.success) return { fields: fieldErrors(parsed.error, t) };
+  const verdict = await checkEmail(parsed.data.email, { allowTypo: form.get("email_warned") === parsed.data.email });
+  if (!verdict.ok) {
+    const typo = verdict.reason === "typo";
+    return { fields: { email: emailProblem(verdict, t) ?? "" }, suggestion: typo ? verdict.suggestion : undefined, warned: typo ? parsed.data.email : undefined };
+  }
   const result = await addTeamMember(session, parsed.data);
   if (!result.ok) {
     return result.error === "email_taken"

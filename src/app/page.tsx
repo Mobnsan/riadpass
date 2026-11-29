@@ -12,10 +12,10 @@ const STEPS = [
 export default function HomePage() {
   return (
     <div className="site">
-      <nav className="mx-auto flex max-w-[1160px] flex-wrap items-center gap-3 px-4 py-5 sm:px-6">
+      <nav className="site-nav mx-auto flex max-w-[1160px] items-center gap-3 px-4 py-5 sm:px-6">
         <Logo />
         <div className="ms-auto flex gap-2">
-          <Link href="#pricing" className="btn btn-ghost hidden sm:inline-flex">Pricing</Link>
+          <Link href="#pricing" className="btn btn-ghost nav-wide">Pricing</Link>
           <Link href="/login" className="btn btn-ghost">Log in</Link>
           <Link href="/signup" className="btn btn-dark">Start free</Link>
         </div>

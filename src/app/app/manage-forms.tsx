@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useFormAction } from "@/components/use-form-action";
-import { Field } from "@/components/field";
+import { EmailSuggestion, Field } from "@/components/field";
 import { Icon } from "@/components/icons";
 import { useUiLang } from "@/components/ui-lang-provider";
 import { PlanPicker } from "@/components/plans";
@@ -188,6 +188,7 @@ export function AddMemberForm({ properties, loginUrl, defaultProperty }: { prope
           <Field name="name" label={t("Name")} placeholder={t("e.g. Salma Idrissi")} error={err("name")} />
           <Field name="email" label={t("Email")} type="email" placeholder={t("They log in with this")} error={err("email")} />
         </div>
+        <EmailSuggestion suggestion={state.suggestion} warned={state.warned} label={state.suggestion ? t("Use {email}", { email: state.suggestion }) : undefined} />
         <fieldset className="flex flex-col gap-2">
           <legend className="label mb-2">{t("Role")}</legend>
           <div className="flex flex-wrap gap-2">
