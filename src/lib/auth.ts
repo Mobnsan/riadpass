@@ -277,6 +277,45 @@ export async function signUpWithPassword(name: string, email: string, password: 
   return { userId: row.id, orgId: null, propertyId: null, role: "manager", name };
 }
 
+export const RESET_COOKIE = "rp_reset";
+const RESET_SECONDS = 600;
+
+export function resetCookieOptions(maxAge = RESET_SECONDS) {
+  return { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge };
+}
+
+export async function createResetToken(email: string): Promise<string | null> {
+  const [row] = await query((sql) => sql<{ user_id: string }[]>`select * from find_user_for_reset(${email})`);
+  if (!row) return null;
+  return new SignJWT({ purpose: "reset", email: email.toLowerCase() })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(row.user_id)
+    .setIssuedAt()
+    .setExpirationTime(`${RESET_SECONDS}s`)
+    .sign(secret());
+}
+
+export async function readResetToken(token: string | undefined): Promise<{ userId: string; email: string } | null> {
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
+    if (payload.purpose !== "reset" || typeof payload.sub !== "string" || typeof payload.email !== "string") return null;
+    return { userId: payload.sub, email: payload.email };
+  } catch {
+    return null;
+  }
+}
+
+export async function completePasswordReset(reset: { userId: string; email: string }, password: string): Promise<TokenSession | null> {
+  const hash = await hashPassword(password);
+  const [row] = await query(
+    (sql) => sql<{ user_id: string; organization_id: string | null; role: Role; name: string }[]>`
+      select * from reset_password(${reset.userId}, ${reset.email}, ${hash})`,
+  );
+  if (!row) return null;
+  return { userId: row.user_id, orgId: row.organization_id, propertyId: null, role: row.role, name: row.name };
+}
+
 export type LinkResult = "linked" | "taken";
 
 export async function linkGoogle(session: { userId: string; orgId: string }, identity: GoogleIdentity): Promise<LinkResult> {

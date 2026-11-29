@@ -22,7 +22,8 @@ function greeting(): string {
   return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 }
 
-export default async function TodayPage() {
+export default async function TodayPage({ searchParams }: { searchParams: Promise<{ password?: string; welcome?: string }> }) {
+  const flags = await searchParams;
   const session = await requireStaff();
   const [overview, activity] = await Promise.all([getTodayOverview(session), recentActivity(session)]);
   const firstName = session.name.split(" ")[0];
@@ -38,6 +39,9 @@ export default async function TodayPage() {
         <Link href="/app/share" className="btn btn-p"><Icon name="link" className="ico-s" />Share check-in</Link>
       </header>
       <div className="content">
+        {flags.password === "reset" && (
+          <div className="note n-info" role="status" data-testid="reset-done"><Icon name="check" />Your new password is saved. You&apos;re logged in.</div>
+        )}
         <div className="kpis">
           <Link href="/app/forms?status=to_review" className="kpi green">
             <span className="text-[13px] muted">To review</span>

@@ -34,9 +34,7 @@ export function LoginForm({ googleEnabled, googleError }: { googleEnabled: boole
       <button className="btn btn-p btn-lg btn-block" disabled={pending}>
         {pending ? "Logging in…" : "Log in"}
       </button>
-      <p className="text-center text-[12.5px] leading-relaxed muted">
-        Forgot your password? Receptionists: ask your manager to reset it. Managers: contact RiadPass support.
-      </p>
+      <a href="/forgot" className="text-center text-[14px] font-medium" style={{ color: "var(--green)" }} data-testid="forgot-link">Forgot your password?</a>
     </form>
   );
 }

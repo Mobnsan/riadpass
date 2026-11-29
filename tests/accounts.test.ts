@@ -194,6 +194,21 @@ describe("account isolation", () => {
   });
 });
 
+describe("password reset", () => {
+  it("only resets when the verified email matches the account", async () => {
+    const id = await register("forgetful");
+    expect(await one("select * from reset_password($1, $2, 'newhash')", [id, email("someone-else")])).toEqual([]);
+    const [row] = await one<{ user_id: string; role: string }>("select user_id, role from reset_password($1, $2, 'newhash')", [id, email("FORGETFUL")]);
+    expect(row).toEqual({ user_id: id, role: "manager" });
+  });
+
+  it("finds accounts by email for Google verification, ignoring case", async () => {
+    const id = await register("lookup");
+    expect(await one("select user_id from find_user_for_reset($1)", [email("LOOKUP")])).toEqual([{ user_id: id }]);
+    expect(await one("select user_id from find_user_for_reset($1)", [email("nobody-here")])).toEqual([]);
+  });
+});
+
 describe("rate limiting", () => {
   it("allows a burst up to the limit, then blocks until cleared", async () => {
     const key = `test:${run}:login`;

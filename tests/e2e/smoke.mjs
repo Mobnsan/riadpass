@@ -517,11 +517,58 @@ async function accounts(browser) {
   await context.close();
 }
 
+async function passwordReset(browser) {
+  console.log("Forgot password");
+  const context = await browser.newContext({ ...devices["iPhone 13"], locale: "en-GB" });
+  const page = await context.newPage();
+  await page.goto(`${BASE}/login`);
+  await page.getByTestId("forgot-link").click();
+  await page.waitForURL(/\/forgot/);
+  check("forgot page explains every way back in", await visible(page.getByText("You're a receptionist")));
+  await noHorizontalScroll(page, "phone forgot");
+  await page.goto(`${BASE}/reset-password`);
+  await page.waitForURL(/\/forgot\?google=reset_expired/);
+  check("reset page needs a Google-verified pass", await visible(page.getByTestId("forgot-notice")));
+  const secretValue = process.env.SESSION_SECRET;
+  const dbUrl = process.env.MIGRATION_DATABASE_URL;
+  if (!secretValue || !dbUrl) {
+    check("signed reset pass not available here (skipped)", true);
+    await context.close();
+    return;
+  }
+  const require = createRequire(import.meta.url);
+  const { SignJWT } = await import("jose");
+  const postgres = require("postgres");
+  const sql = postgres(dbUrl, { max: 1, onnotice: () => {} });
+  const [user] = await sql`select id from users where email = 'nadia@dar-lalla-fes.test'`;
+  await sql.end();
+  const token = await new SignJWT({ purpose: "reset", email: "nadia@dar-lalla-fes.test" })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(user.id)
+    .setIssuedAt()
+    .setExpirationTime("600s")
+    .sign(new TextEncoder().encode(secretValue));
+  await context.addCookies([{ name: "rp_reset", value: token, url: BASE }]);
+  await page.goto(`${BASE}/reset-password`);
+  check("verified reset shows the account", await visible(page.getByText("For nadia@dar-lalla-fes.test")));
+  await page.getByLabel("New password", { exact: true }).fill("short");
+  await page.getByLabel("New password again").fill("short");
+  await page.getByRole("button", { name: "Save and log in" }).click();
+  check("reset rejects a short password", await visible(page.getByText("Use at least 10 characters")));
+  await page.getByLabel("New password", { exact: true }).fill("riadpass-demo");
+  await page.getByLabel("New password again").fill("riadpass-demo");
+  await page.getByRole("button", { name: "Save and log in" }).click();
+  await page.waitForURL(/\/app\?password=reset/);
+  check("reset logs the person in", await visible(page.getByTestId("reset-done")));
+  check("reset pass is used up", (await context.cookies()).every((c) => c.name !== "rp_reset" || !c.value));
+  await context.close();
+}
+
 async function publicPages(browser) {
   console.log("Public pages");
   for (const [vp, label] of [[{ width: 390, height: 844 }, "phone"], [{ width: 1280, height: 900 }, "desktop"]]) {
     const page = await browser.newPage({ viewport: vp });
-    for (const path of ["/", "/privacy", "/terms", "/login", "/signup"]) {
+    for (const path of ["/", "/privacy", "/terms", "/login", "/signup", "/forgot"]) {
       await page.goto(`${BASE}${path}`);
       await noHorizontalScroll(page, `${label} ${path}`);
     }
@@ -556,6 +603,7 @@ try {
   await isolation(browser);
   await googleSignIn(browser);
   await accounts(browser);
+  await passwordReset(browser);
   await publicPages(browser);
 } catch (err) {
   failures.push(String(err?.stack ?? err));

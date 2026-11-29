@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createSessionToken, currentUser, linkGoogle, secret, SESSION_COOKIE, sessionCookieOptions, signInWithGoogle, signUpWithGoogle, type TokenSession } from "@/lib/auth";
+import { createResetToken, createSessionToken, currentUser, RESET_COOKIE, resetCookieOptions, linkGoogle, secret, SESSION_COOKIE, sessionCookieOptions, signInWithGoogle, signUpWithGoogle, type TokenSession } from "@/lib/auth";
 import { exchangeCode, FLOW_COOKIE, flowCookieOptions, type FlowMode, type GoogleIdentity, googleConfig, openFlow, verifyGoogleIdToken } from "@/lib/google";
 import { appOrigin } from "@/lib/url";
 
 export const dynamic = "force-dynamic";
 
-const BACK: Record<FlowMode, string> = { login: "/login", link: "/app/account", signup: "/signup" };
+const BACK: Record<FlowMode, string> = { login: "/login", link: "/app/account", signup: "/signup", reset: "/forgot" };
 
 function redirectTo(url: string): NextResponse {
   const response = NextResponse.redirect(url);
@@ -41,6 +41,14 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("Google sign-in failed", error instanceof Error ? error.message : error);
     return fail("failed");
+  }
+
+  if (flow.mode === "reset") {
+    const token = await createResetToken(identity.email);
+    if (!token) return fail("no_account");
+    const response = redirectTo(`${origin}/reset-password`);
+    response.cookies.set(RESET_COOKIE, token, resetCookieOptions());
+    return response;
   }
 
   if (flow.mode === "link") {

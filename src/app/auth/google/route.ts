@@ -5,12 +5,12 @@ import { appOrigin } from "@/lib/url";
 
 export const dynamic = "force-dynamic";
 
-const BACK: Record<FlowMode, string> = { login: "/login", link: "/app/account", signup: "/signup" };
+const BACK: Record<FlowMode, string> = { login: "/login", link: "/app/account", signup: "/signup", reset: "/forgot" };
 
 export async function GET(request: NextRequest) {
   const origin = await appOrigin();
   const asked = request.nextUrl.searchParams.get("mode");
-  const mode: FlowMode = asked === "link" || asked === "signup" ? asked : "login";
+  const mode: FlowMode = asked === "link" || asked === "signup" || asked === "reset" ? asked : "login";
   const config = googleConfig();
   if (!config) return NextResponse.redirect(`${origin}${BACK[mode]}?google=unavailable`);
   if (mode === "link") {
