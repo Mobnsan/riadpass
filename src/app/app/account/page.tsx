@@ -1,12 +1,17 @@
 import Link from "next/link";
 import { GoogleMark, Icon, type IconName } from "@/components/icons";
 import { getAccount, requireStaff } from "@/lib/auth";
+import { getT } from "@/lib/staff-t";
+import { UI_LANGUAGE_NAMES, UI_LANGUAGES } from "@/lib/ui-lang";
 import { googleConfig } from "@/lib/google";
 import { logoutAction } from "../../login/actions";
 import { RenameOrganizationForm } from "../manage-forms";
-import { unlinkGoogleAction } from "./actions";
+import { setLanguageAction, unlinkGoogleAction } from "./actions";
 
-export const metadata = { title: "Your account" };
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t("Your account") };
+}
 
 const MESSAGES: Record<string, { tone: "n-info" | "n-bad"; text: string }> = {
   linked: { tone: "n-info", text: "Google is connected. Next time, use “Continue with Google” on the login page." },
@@ -20,32 +25,40 @@ const MESSAGES: Record<string, { tone: "n-info" | "n-bad"; text: string }> = {
   unlink_blocked: { tone: "n-bad", text: "Set a password before disconnecting Google, or you won't be able to log in." },
 };
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ google?: string; password?: string }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ google?: string; password?: string; language?: string }> }) {
   const session = await requireStaff();
-  const [account, { google, password }] = await Promise.all([getAccount(session), searchParams]);
-  const message = password === "changed" ? { tone: "n-info" as const, text: "Your password has been changed." } : google ? MESSAGES[google] : undefined;
+  const { t, lang } = await getT();
+  const [account, { google, password, language }] = await Promise.all([getAccount(session), searchParams]);
+  const message =
+    password === "changed"
+      ? { tone: "n-info" as const, text: "Your password has been changed." }
+      : language === "saved"
+        ? { tone: "n-info" as const, text: "Language saved." }
+        : google
+          ? MESSAGES[google]
+          : undefined;
   const googleReady = googleConfig() !== null;
 
   return (
     <>
       <header className="top">
         <div className="min-w-0 flex-1">
-          <div className="text-[13px] muted">Signed in as {account.email}</div>
-          <h1 className="h1">Your account</h1>
+          <div className="text-[13px] muted">{t("Signed in as {email}", { email: account.email })}</div>
+          <h1 className="h1">{t("Your account")}</h1>
         </div>
       </header>
       <div className="content">
         {message && (
           <div className={`note ${message.tone}`} role="status">
             <Icon name={message.tone === "n-info" ? "check" : "alert"} />
-            {message.text}
+            {t(message.text)}
           </div>
         )}
-        <nav className="hub" aria-label="Settings">
+        <nav className="hub" aria-label={t("Settings")}>
           {(
             [
               ...(session.role === "manager" || session.propertyCount > 1
-                ? [{ href: "/app/properties", icon: "building", title: "Properties", body: session.role === "manager" ? "Add, switch and set up properties" : "Switch property" }]
+                ? [{ href: "/app/properties", icon: "building", title: "Properties", body: session.role === "manager" ? t("Add, switch and set up properties") : t("Switch property") }]
                 : []),
               ...(session.role === "manager"
                 ? [
@@ -53,15 +66,15 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                     { href: "/app/plan", icon: "card", title: "Plan", body: "Your plan, trial and limits" },
                   ]
                 : []),
-              { href: "/app/password", icon: "lock", title: account.hasPassword ? "Change password" : "Set a password", body: "How you log in" },
+              { href: "/app/password", icon: "lock", title: account.hasPassword ? t("Change password") : t("Set a password"), body: "How you log in" },
               ...(session.platformAdmin ? [{ href: "/admin", icon: "shield", title: "Platform admin", body: "All RiadPass accounts" }] : []),
             ] as { href: string; icon: IconName; title: string; body: string }[]
           ).map((item) => (
             <Link key={item.href} href={item.href} className="hub-item">
               <span className="hub-ico"><Icon name={item.icon} /></span>
               <span className="min-w-0 flex-1">
-                <span className="block font-medium">{item.title}</span>
-                <span className="block truncate text-[12.5px] muted">{item.body}</span>
+                <span className="block font-medium">{t(item.title)}</span>
+                <span className="block truncate text-[12.5px] muted">{t(item.body)}</span>
               </span>
               <Icon name="forward" className="ico-s flex-none opacity-50" />
             </Link>
@@ -71,16 +84,16 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <div className="wide flex flex-col gap-[22px]">
             {session.role === "manager" && (
               <section className="card flex flex-col gap-4">
-                <h2 className="h2">Business</h2>
+                <h2 className="h2">{t("Business")}</h2>
                 <RenameOrganizationForm name={session.orgName} />
               </section>
             )}
             <section className="card flex flex-col gap-4">
-              <h2 className="h2">Profile</h2>
+              <h2 className="h2">{t("Profile")}</h2>
               <dl className="grid gap-3 sm:grid-cols-3">
-                <div><dt className="text-xs muted">Name</dt><dd className="font-medium">{account.name}</dd></div>
-                <div className="min-w-0"><dt className="text-xs muted">Email</dt><dd className="truncate font-medium">{account.email}</dd></div>
-                <div><dt className="text-xs muted">Role</dt><dd className="font-medium capitalize">{account.role}</dd></div>
+                <div><dt className="text-xs muted">{t("Name")}</dt><dd className="font-medium">{account.name}</dd></div>
+                <div className="min-w-0"><dt className="text-xs muted">{t("Email")}</dt><dd className="truncate font-medium">{account.email}</dd></div>
+                <div><dt className="text-xs muted">{t("Role")}</dt><dd className="font-medium">{account.role === "manager" ? t("Manager") : t("Receptionist")}</dd></div>
               </dl>
             </section>
 
@@ -88,47 +101,58 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               <div className="flex items-center gap-3">
                 <span className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-[var(--line)] bg-white"><GoogleMark /></span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="h2">Google sign-in</h2>
+                  <h2 className="h2">{t("Google sign-in")}</h2>
                   <p className="text-[13px] muted">
                     {account.role !== "manager"
-                      ? "Available to managers. Receptionists log in with their email and password."
+                      ? t("Available to managers. Receptionists log in with their email and password.")
                       : account.googleLinked
-                        ? "Connected. You can log in with Google instead of your password."
-                        : "Not connected yet."}
+                        ? t("Connected. You can log in with Google instead of your password.")
+                        : t("Not connected yet.")}
                   </p>
                 </div>
-                {account.role === "manager" && account.googleLinked && <span className="pill s-confirmed">Connected</span>}
+                {account.role === "manager" && account.googleLinked && <span className="pill s-confirmed">{t("Connected")}</span>}
               </div>
 
               {account.role === "manager" && !account.googleLinked && (
                 <>
                   <p className="text-[14px]">
-                    Connect the Google account you want to log in with. If it uses <strong>{account.email}</strong>, you can also just press “Continue with Google” on
-                    the login page and it connects by itself.
+                    {t("Connect the Google account you want to log in with. If it uses {email}, you can also just press “Continue with Google” on the login page and it connects by itself.", { email: account.email })}
                   </p>
                   {googleReady ? (
-                    <a href="/auth/google?mode=link" className="btn btn-lg self-start"><GoogleMark />Connect Google</a>
+                    <a href="/auth/google?mode=link" className="btn btn-lg self-start"><GoogleMark />{t("Connect Google")}</a>
                   ) : (
-                    <p className="note n-warn"><Icon name="info" />Google sign-in isn&apos;t set up on this site yet.</p>
+                    <p className="note n-warn"><Icon name="info" />{t("Google sign-in isn't set up on this site yet.")}</p>
                   )}
                 </>
               )}
 
               {account.role === "manager" && account.googleLinked && (
                 <form action={unlinkGoogleAction} className="flex flex-col gap-2">
-                  <button className="btn self-start" disabled={!account.hasPassword}>Disconnect Google</button>
-                  {!account.hasPassword && <p className="text-[13px] muted">You have no password, so Google is your only way in. It can&apos;t be disconnected.</p>}
+                  <button className="btn self-start" disabled={!account.hasPassword}>{t("Disconnect Google")}</button>
+                  {!account.hasPassword && <p className="text-[13px] muted">{t("You have no password, so Google is your only way in. It can't be disconnected.")}</p>}
                 </form>
               )}
             </section>
           </div>
 
           <div className="flex flex-col gap-[22px]">
+            <section className="card flex flex-col gap-3" data-testid="language-card">
+              <h2 className="h2">{t("Language")}</h2>
+              <p className="text-[13px] muted">{t("The language of your RiadPass screens. Guests still choose their own.")}</p>
+              <div className="flex flex-wrap gap-2">
+                {UI_LANGUAGES.map((code) => (
+                  <form key={code} action={setLanguageAction}>
+                    <input type="hidden" name="lang" value={code} />
+                    <button className={`btn btn-sm ${code === lang ? "btn-p" : ""}`} aria-pressed={code === lang} lang={code}>{UI_LANGUAGE_NAMES[code]}</button>
+                  </form>
+                ))}
+              </div>
+            </section>
             <section className="card flex flex-col gap-3">
-              <h2 className="h2">Sign out</h2>
-              <p className="text-[13px] muted">On a shared reception computer, sign out at the end of your shift.</p>
+              <h2 className="h2">{t("Sign out")}</h2>
+              <p className="text-[13px] muted">{t("On a shared reception computer, sign out at the end of your shift.")}</p>
               <form action={logoutAction}>
-                <button className="btn"><Icon name="logout" className="ico-s" />Log out</button>
+                <button className="btn"><Icon name="logout" className="ico-s" />{t("Log out")}</button>
               </form>
             </section>
           </div>

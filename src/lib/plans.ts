@@ -59,6 +59,10 @@ export function propertyLimitLabel(plan: Plan): string {
   return plan.maxProperties === null ? "Unlimited properties" : plan.maxProperties === 1 ? "1 property" : `Up to ${plan.maxProperties} properties`;
 }
 
+export function propertyLimitText(plan: Plan, t: (key: string, vars?: Record<string, string | number>) => string): string {
+  return plan.maxProperties === null ? t("Unlimited properties") : plan.maxProperties === 1 ? t("1 property") : t("Up to {n} properties", { n: plan.maxProperties });
+}
+
 export type Billing = {
   plan: Plan;
   effective: Plan;

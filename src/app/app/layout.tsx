@@ -4,8 +4,10 @@ import { Icon, Logo } from "@/components/icons";
 import { getBilling, propertyState } from "@/lib/accounts";
 import { requireStaff } from "@/lib/auth";
 import { formatDay } from "@/lib/dates";
-import { propertyLimitLabel } from "@/lib/plans";
+import { propertyLimitText } from "@/lib/plans";
 import { getPropertySummary } from "@/lib/staff";
+import { UiLangProvider } from "@/components/ui-lang-provider";
+import { translator, uiDir, uiLocale } from "@/lib/ui-lang";
 import { logoutAction } from "../login/actions";
 import { NavLinks, TabBar } from "./Nav";
 
@@ -30,6 +32,9 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     .join("")
     .slice(0, 2)
     .toUpperCase();
+  const lang = session.uiLang;
+  const t = translator(lang);
+  const locale = uiLocale(lang);
   const trialDaysLeft = billing?.status === "trial" && billing.trialEndsAt ? Math.ceil((billing.trialEndsAt.getTime() - Date.now()) / DAY) : null;
 
   const propertyCard = (
@@ -37,18 +42,19 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       <img src={cover} alt="" />
       <div className="min-w-0 flex-1">
         <div className="truncate text-[13px] font-medium text-white">{property.name}</div>
-        <div className="truncate text-xs">{canSwitch && session.propertyCount > 1 ? `${session.propertyCount} properties · switch` : property.city}</div>
+        <div className="truncate text-xs">{canSwitch && session.propertyCount > 1 ? t("{n} properties · switch", { n: session.propertyCount }) : property.city}</div>
       </div>
       {canSwitch && <Icon name="swap" className="ico-s flex-none opacity-70" />}
     </>
   );
 
   return (
-    <div className="app">
+    <UiLangProvider lang={lang}>
+    <div className="app" dir={uiDir(lang)} lang={lang}>
       <aside className="side no-print">
         <Logo variant="light" className="side-logo" />
         {canSwitch ? (
-          <Link href="/app/properties" className="side-prop no-underline" style={{ color: "inherit" }} aria-label={`${property.name}, switch property`}>
+          <Link href="/app/properties" className="side-prop no-underline" style={{ color: "inherit" }} aria-label={t("{name}, switch property", { name: property.name })}>
             {propertyCard}
           </Link>
         ) : (
@@ -56,15 +62,15 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         )}
         <NavLinks toReview={property.toReview} manager={manager} multiProperty={session.propertyCount > 1} />
         <div className="me">
-          <Link href="/app/account" className="flex min-w-0 flex-1 items-center gap-[inherit] no-underline" style={{ color: "inherit" }} aria-label="Your account">
+          <Link href="/app/account" className="flex min-w-0 flex-1 items-center gap-[inherit] no-underline" style={{ color: "inherit" }} aria-label={t("Your account")}>
             <span className="av">{initialsText}</span>
             <div className="min-w-0 flex-1">
               <div className="truncate font-medium text-white">{session.name}</div>
-              <div className="truncate text-xs">{manager ? session.orgName : "Receptionist"}</div>
+              <div className="truncate text-xs">{manager ? session.orgName : t("Receptionist")}</div>
             </div>
           </Link>
           <form action={logoutAction}>
-            <button className="round glass" style={{ width: 36, height: 36 }} aria-label="Log out" title="Log out">
+            <button className="round glass" style={{ width: 36, height: 36 }} aria-label={t("Log out")} title={t("Log out")}>
               <Icon name="logout" className="ico-s" />
             </button>
           </form>
@@ -75,7 +81,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           href={canSwitch ? "/app/properties" : "/app/account"}
           className="flex min-w-0 flex-1 items-center gap-[inherit] no-underline"
           style={{ color: "inherit" }}
-          aria-label={canSwitch ? `${property.name}, switch property` : "Your account"}
+          aria-label={canSwitch ? t("{name}, switch property", { name: property.name }) : t("Your account")}
         >
           <img src={cover} alt="" className="h-9 w-9 rounded-xl object-cover" />
           <div className="min-w-0 flex-1">
@@ -87,7 +93,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           </div>
         </Link>
         <form action={logoutAction}>
-          <button className="round glass" style={{ width: 38, height: 38 }} aria-label="Log out">
+          <button className="round glass" style={{ width: 38, height: 38 }} aria-label={t("Log out")}>
             <Icon name="logout" className="ico-s" />
           </button>
         </form>
@@ -97,31 +103,39 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           <div className="banner b-warn no-print" role="status" data-testid="locked-banner">
             <Icon name="alert" />
             <span>
-              Online check-in is paused for {property.name}: your current plan covers {billing ? propertyLimitLabel(billing.effective).toLowerCase() : "fewer properties"}.
-              {manager ? " Guests can still check in at reception on paper." : " Ask your manager to update the plan."}
+              {t("Online check-in is paused for {name}: your current plan covers {limit}.", {
+                name: property.name,
+                limit: billing ? propertyLimitText(billing.effective, t).toLowerCase() : t("fewer properties"),
+              })}{" "}
+              {manager ? t("Guests can still check in at reception on paper.") : t("Ask your manager to update the plan.")}
             </span>
-            {manager && <Link href="/app/plan" className="btn btn-sm">See plans</Link>}
+            {manager && <Link href="/app/plan" className="btn btn-sm">{t("See plans")}</Link>}
           </div>
         )}
         {manager && billing?.status === "trial_over" && state !== "locked" && (
           <div className="banner b-warn no-print" role="status">
             <Icon name="clock" />
-            <span>Your {billing.plan.name} trial has ended. You are on the Free plan until it is activated.</span>
-            <Link href="/app/plan" className="btn btn-sm">Activate</Link>
+            <span>{t("Your {plan} trial has ended. You are on the Free plan until it is activated.", { plan: t(billing.plan.name) })}</span>
+            <Link href="/app/plan" className="btn btn-sm">{t("Activate")}</Link>
           </div>
         )}
         {manager && trialDaysLeft !== null && trialDaysLeft <= 5 && (
           <div className="banner b-info no-print" role="status">
             <Icon name="clock" />
             <span>
-              {billing?.plan.name} trial: {trialDaysLeft <= 1 ? "last day" : `${trialDaysLeft} days left`} (until {formatDay(billing!.trialEndsAt!, "en-GB", { day: "numeric", month: "short" })}).
+              {t("{plan} trial: {left} (until {date}).", {
+                plan: t(billing?.plan.name ?? ""),
+                left: trialDaysLeft <= 1 ? t("last day") : t("{n} days left", { n: trialDaysLeft }),
+                date: formatDay(billing!.trialEndsAt!, locale, { day: "numeric", month: "short" }),
+              })}
             </span>
-            <Link href="/app/plan" className="btn btn-sm">Keep {billing?.plan.name}</Link>
+            <Link href="/app/plan" className="btn btn-sm">{t("Keep {plan}", { plan: t(billing?.plan.name ?? "") })}</Link>
           </div>
         )}
         {children}
       </div>
       <TabBar toReview={property.toReview} />
     </div>
+    </UiLangProvider>
   );
 }

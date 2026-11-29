@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/icons";
+import { useUiLang } from "@/components/ui-lang-provider";
 
 export function PrintButton() {
   const [preparing, setPreparing] = useState(false);
+  const { t } = useUiLang();
   return (
     <button
       type="button"
@@ -20,7 +22,7 @@ export function PrintButton() {
       }}
     >
       {preparing ? <span className="btn-spin" aria-hidden="true" /> : <Icon name="print" className="ico-s" />}
-      {preparing ? "Preparing…" : "Print"}
+      {preparing ? t("Preparing…") : t("Print")}
     </button>
   );
 }

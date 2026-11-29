@@ -1,12 +1,17 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
-import { DOC_LABEL, EmptyState, GuestAvatar, GuestCard, groupLabel, StatusPill, stayLabel } from "@/components/staff";
+import { EmptyState, GuestAvatar, GuestCard, StatusPill } from "@/components/staff";
+import { DOC_LABEL, groupLabel, stayLabel } from "@/lib/staff-labels";
 import { requireStaff } from "@/lib/auth";
 import { countryName } from "@/lib/countries";
 import { GUEST_STATUSES, type GuestStatus } from "@/lib/domain";
 import { listGuests } from "@/lib/staff";
+import { getT } from "@/lib/staff-t";
 
-export const metadata = { title: "Guest forms" };
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t("Guest forms") };
+}
 
 const FILTERS: { key: GuestStatus | "all"; label: string }[] = [
   { key: "all", label: "All" },
@@ -27,7 +32,7 @@ function href(status: string, q: string, page = 1) {
 
 export default async function FormsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; page?: string }> }) {
   const session = await requireStaff();
-  const sp = await searchParams;
+  const [sp, { t, lang, locale }] = await Promise.all([searchParams, getT()]);
   const status = (GUEST_STATUSES as readonly string[]).includes(sp.status ?? "") ? (sp.status as GuestStatus) : "all";
   const q = (sp.q ?? "").slice(0, 60);
   const page = Math.max(1, Number(sp.page) || 1);
@@ -38,41 +43,41 @@ export default async function FormsPage({ searchParams }: { searchParams: Promis
     <>
       <header className="top">
         <div className="min-w-0 flex-1">
-          <div className="text-[13px] muted">{total} forms</div>
-          <h1 className="h1">Guest forms</h1>
+          <div className="text-[13px] muted">{t("{n} forms", { n: total })}</div>
+          <h1 className="h1">{t("Guest forms")}</h1>
         </div>
         <form className="search" role="search" action="/app/forms">
           <Icon name="search" />
           {status !== "all" && <input type="hidden" name="status" value={status} />}
-          <input name="q" defaultValue={q} placeholder="Name, document no. or code" aria-label="Search guests" />
+          <input name="q" defaultValue={q} placeholder={t("Name, document no. or code")} aria-label={t("Search guests")} />
         </form>
       </header>
       <div className="content">
-        <nav className="chips" aria-label="Filter by status">
+        <nav className="chips" aria-label={t("Filter by status")}>
           {FILTERS.map((f) => {
             const count = f.key === "all" ? total : data.byStatus[f.key] ?? 0;
             return (
               <Link key={f.key} href={href(f.key, q)} className="chip" aria-current={status === f.key ? "page" : undefined}>
-                {f.label} <i>{count}</i>
+                {t(f.label)} <i>{count}</i>
               </Link>
             );
           })}
         </nav>
 
         {data.rows.length === 0 ? (
-          <EmptyState title={q ? "No guest matches your search" : "No forms here yet"} body={q ? "Try a last name, a document number or a check-in code like DZ-4827." : "Forms appear as soon as guests send them."} />
+          <EmptyState title={q ? t("No guest matches your search") : t("No forms here yet")} body={q ? t("Try a last name, a document number or a check-in code like DZ-4827.") : t("Forms appear as soon as guests send them.")} />
         ) : (
           <>
             <div className="tbl-wrap guest-table">
               <table className="tbl">
                 <thead>
                   <tr>
-                    <th>Guest</th>
-                    <th>Document</th>
-                    <th>Stay</th>
-                    <th>Room</th>
-                    <th>Status</th>
-                    <th className="end"><span className="sr-only">Actions</span></th>
+                    <th>{t("Guest")}</th>
+                    <th>{t("Document")}</th>
+                    <th>{t("Stay")}</th>
+                    <th>{t("Room")}</th>
+                    <th>{t("Status")}</th>
+                    <th className="end"><span className="sr-only">{t("Actions")}</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -83,16 +88,16 @@ export default async function FormsPage({ searchParams }: { searchParams: Promis
                           <GuestAvatar guest={g} />
                           <div className="min-w-0">
                             <Link href={`/app/forms/${g.id}`} className="font-medium" style={{ color: "var(--ink)" }}>{g.firstNames} {g.lastName}</Link>
-                            <div className="text-xs muted">{countryName(g.nationality, "en")}{groupLabel(g) ? ` · ${groupLabel(g)}` : ""}</div>
+                            <div className="text-xs muted">{countryName(g.nationality, lang)}{groupLabel(g, t) ? ` · ${groupLabel(g, t)}` : ""}</div>
                           </div>
                         </div>
                       </td>
-                      <td><span className="mono text-[13px]">{g.documentNumber}</span><div className="text-xs muted">{DOC_LABEL[g.documentType]}</div></td>
-                      <td>{stayLabel(g)}</td>
+                      <td><span className="mono text-[13px]" dir="ltr">{g.documentNumber}</span><div className="text-xs muted">{t(DOC_LABEL[g.documentType])}</div></td>
+                      <td>{stayLabel(g, locale)}</td>
                       <td>{g.room || <span className="muted">–</span>}</td>
                       <td><StatusPill status={g.status} /></td>
                       <td className="end">
-                        <Link href={`/app/forms/${g.id}`} className={`btn btn-sm ${g.status === "to_review" ? "btn-p" : ""}`}>{g.status === "to_review" ? "Review" : "Open"}</Link>
+                        <Link href={`/app/forms/${g.id}`} className={`btn btn-sm ${g.status === "to_review" ? "btn-p" : ""}`}>{g.status === "to_review" ? t("Review") : t("Open")}</Link>
                       </td>
                     </tr>
                   ))}
@@ -107,10 +112,10 @@ export default async function FormsPage({ searchParams }: { searchParams: Promis
 
         {data.pages > 1 && (
           <div className="flex items-center justify-between text-[13px] muted">
-            <span>Page {data.page} of {data.pages}</span>
+            <span>{t("Page {page} of {pages}", { page: data.page, pages: data.pages })}</span>
             <div className="flex gap-2">
-              {data.page > 1 ? <Link className="btn btn-sm" href={href(status, q, data.page - 1)}>Previous</Link> : <span className="btn btn-sm" aria-disabled="true">Previous</span>}
-              {data.page < data.pages ? <Link className="btn btn-sm" href={href(status, q, data.page + 1)}>Next</Link> : <span className="btn btn-sm" aria-disabled="true">Next</span>}
+              {data.page > 1 ? <Link className="btn btn-sm" href={href(status, q, data.page - 1)}>{t("Previous")}</Link> : <span className="btn btn-sm" aria-disabled="true">{t("Previous")}</span>}
+              {data.page < data.pages ? <Link className="btn btn-sm" href={href(status, q, data.page + 1)}>{t("Next")}</Link> : <span className="btn btn-sm" aria-disabled="true">{t("Next")}</span>}
             </div>
           </div>
         )}

@@ -4,6 +4,7 @@ import { Icon } from "@/components/icons";
 import { requireStaff } from "@/lib/auth";
 import { getPropertySummary, listLinks } from "@/lib/staff";
 import { appOrigin } from "@/lib/url";
+import { getT } from "@/lib/staff-t";
 import { PrintButton } from "./PrintButton";
 
 export const metadata = { title: "QR poster" };
@@ -23,7 +24,7 @@ function initials(name: string): string {
 
 export default async function PosterPage({ searchParams }: { searchParams: Promise<{ style?: string; size?: string }> }) {
   const session = await requireStaff();
-  const [links, property, origin, params] = await Promise.all([listLinks(session), getPropertySummary(session), appOrigin(), searchParams]);
+  const [links, property, origin, params, { t }] = await Promise.all([listLinks(session), getPropertySummary(session), appOrigin(), searchParams, getT()]);
   const hasPhoto = !!property.coverImage;
   const style: Style = params.style === "plain" || !hasPhoto ? "plain" : "photo";
   const size: Size = params.size === "a5" ? "a5" : "a4";
@@ -35,22 +36,22 @@ export default async function PosterPage({ searchParams }: { searchParams: Promi
     <div className="poster-page">
       <style>{`@media print { @page { size: ${SIZES[size].page}; margin: 0; } }`}</style>
       <div className="poster-tools no-print">
-        <Link href="/app/share" className="round self-center" aria-label="Back to share check-in"><Icon name="back" /></Link>
+        <Link href="/app/share" className="round self-center" aria-label={t("Back to share check-in")}><Icon name="back" /></Link>
         <div className="flex flex-col gap-1">
-          <span className="text-[13px] muted">Design</span>
-          <div className="seg" role="group" aria-label="Design">
+          <span className="text-[13px] muted">{t("Design")}</span>
+          <div className="seg" role="group" aria-label={t("Design")}>
             {(Object.keys(STYLES) as Style[]).map((s) =>
               s === "photo" && !hasPhoto ? (
-                <span key={s} className="seg-off" title="Add a cover photo in Properties to use this design">{STYLES[s].label}</span>
+                <span key={s} className="seg-off" title={t("Add a cover photo in Properties to use this design")}>{t(STYLES[s].label)}</span>
               ) : (
-                <Link key={s} href={href({ style: s })} aria-current={s === style ? "true" : undefined}>{STYLES[s].label}</Link>
+                <Link key={s} href={href({ style: s })} aria-current={s === style ? "true" : undefined}>{t(STYLES[s].label)}</Link>
               ),
             )}
           </div>
         </div>
         <div className="flex flex-col gap-1">
-          <span className="text-[13px] muted">Paper</span>
-          <div className="seg" role="group" aria-label="Paper size">
+          <span className="text-[13px] muted">{t("Paper")}</span>
+          <div className="seg" role="group" aria-label={t("Paper size")}>
             {(Object.keys(SIZES) as Size[]).map((s) => (
               <Link key={s} href={href({ size: s })} aria-current={s === size ? "true" : undefined}>{SIZES[s].label}</Link>
             ))}
@@ -58,12 +59,13 @@ export default async function PosterPage({ searchParams }: { searchParams: Promi
         </div>
         <div className="ms-auto flex flex-col items-end gap-1">
           <PrintButton />
-          <span className="text-[12px] muted">{STYLES[style].note}</span>
+          <span className="text-[12px] muted">{t(STYLES[style].note)}</span>
         </div>
       </div>
       {!hasPhoto && (
         <p className="no-print max-w-[640px] text-center text-[13px] muted">
-          Add a cover photo of your riad in <Link href={`/app/properties/${session.propertyId}`}>property settings</Link> to unlock the photo design.
+          {t("Add a cover photo of your riad in property settings to unlock the photo design.")}{" "}
+          <Link href={`/app/properties/${session.propertyId}`}>{t("Open property settings")}</Link>
         </p>
       )}
 

@@ -200,8 +200,8 @@ export async function addTeamMember(
   try {
     await withOrg(session.orgId, async (tx) => {
       const [user] = await tx<{ id: string }[]>`
-        insert into users (organization_id, name, email, password_hash, role, must_change_password)
-        values (${session.orgId}, ${input.name}, ${input.email.toLowerCase()}, ${hash}, ${input.role}, true) returning id`;
+        insert into users (organization_id, name, email, password_hash, role, must_change_password, ui_language)
+        values (${session.orgId}, ${input.name}, ${input.email.toLowerCase()}, ${hash}, ${input.role}, true, ${session.uiLang}) returning id`;
       const properties = await tx<{ id: string }[]>`select id from properties where id = any(${input.propertyIds}::uuid[])`;
       for (const p of properties) await tx`insert into user_properties (user_id, property_id) values (${user.id}, ${p.id})`;
       await tx`

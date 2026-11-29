@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireStaff } from "@/lib/auth";
+import { translator } from "@/lib/ui-lang";
 import { COUNTRY_CODES } from "@/lib/countries";
 import { DOCUMENT_TYPES } from "@/lib/domain";
 import {
@@ -23,25 +24,27 @@ const uuid = z.string().uuid();
 
 export async function confirmAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStaff();
+  const t = translator(session.uiLang);
   const id = uuid.safeParse(form.get("id"));
-  if (!id.success) return { error: "Unknown form." };
+  if (!id.success) return { error: t("Unknown form.") };
   const checks = ["present", "photo", "number"].every((k) => form.get(k) === "on");
-  if (!checks) return { error: "Tick the three checks after comparing with the real document." };
+  if (!checks) return { error: t("Tick the three checks after comparing with the real document.") };
   const room = String(form.get("room") ?? "").slice(0, 40);
   const ok = await confirmGuest(session, id.data, room);
   revalidatePath("/app", "layout");
-  return ok ? { ok: "Confirmed" } : { error: "This form can no longer be confirmed." };
+  return ok ? { ok: t("Confirmed") } : { error: t("This form can no longer be confirmed.") };
 }
 
 export async function rejectAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStaff();
+  const t = translator(session.uiLang);
   const id = uuid.safeParse(form.get("id"));
-  if (!id.success) return { error: "Unknown form." };
+  if (!id.success) return { error: t("Unknown form.") };
   const reason = String(form.get("reason") ?? "").trim().slice(0, 200);
-  if (!reason) return { error: "Choose or write a reason." };
+  if (!reason) return { error: t("Choose or write a reason.") };
   const ok = await rejectGuest(session, id.data, reason);
   revalidatePath("/app", "layout");
-  return ok ? { ok: "Rejected" } : { error: "This form can no longer be rejected." };
+  return ok ? { ok: t("Rejected") } : { error: t("This form can no longer be rejected.") };
 }
 
 export async function reopenAction(form: FormData) {
@@ -50,6 +53,23 @@ export async function reopenAction(form: FormData) {
   if (id.success) await reopenGuest(session, id.data);
   revalidatePath("/app", "layout");
 }
+
+const FIELD_LABELS: Record<string, string> = {
+  lastName: "Last name",
+  firstNames: "First names",
+  sex: "Sex",
+  dateOfBirth: "Date of birth",
+  placeOfBirth: "Place of birth",
+  nationality: "Nationality",
+  countryOfResidence: "Country of residence",
+  address: "Address",
+  city: "City",
+  documentType: "Document",
+  documentNumber: "Document number",
+  arrivalDate: "Arrival",
+  departureDate: "Departure",
+  room: "Room",
+};
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const editSchema = z
@@ -74,28 +94,30 @@ const editSchema = z
 
 export async function editAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStaff();
+  const t = translator(session.uiLang);
   const parsed = editSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) {
-    const fields = [...new Set(parsed.error.issues.map((i) => String(i.path[0])))].join(", ");
-    return { error: `Check these fields: ${fields}` };
+    const fields = [...new Set(parsed.error.issues.map((i) => t(FIELD_LABELS[String(i.path[0])] ?? String(i.path[0]))))].join(", ");
+    return { error: t("Check these fields: {fields}", { fields }) };
   }
   const { id, ...edit } = parsed.data;
   const ok = await updateGuest(session, id, edit);
-  if (!ok) return { error: "Declared forms can't be edited." };
+  if (!ok) return { error: t("Declared forms can't be edited.") };
   revalidatePath("/app", "layout");
   redirect(`/app/forms/${id}?saved=1`);
 }
 
 export async function createLinkAction(_prev: ActionState & { token?: string }, form: FormData): Promise<ActionState & { token?: string }> {
   const session = await requireStaff();
+  const t = translator(session.uiLang);
   const label = String(form.get("label") ?? "").trim().slice(0, 80);
   const days = Number(form.get("days") ?? 14);
-  if (!label) return { error: "Add the guest or booking name so you can recognise the link later." };
-  if (![1, 3, 7, 14, 30].includes(days)) return { error: "Choose how long the link stays open." };
-  if (!(await propertyIsOpen(session.propertyId))) return { error: "Online check-in is paused for this property, so new links can't be created." };
+  if (!label) return { error: t("Add the guest or booking name so you can recognise the link later.") };
+  if (![1, 3, 7, 14, 30].includes(days)) return { error: t("Choose how long the link stays open.") };
+  if (!(await propertyIsOpen(session.propertyId))) return { error: t("Online check-in is paused for this property, so new links can't be created.") };
   const { token } = await createPersonalLink(session, label, days);
   revalidatePath("/app/share");
-  return { ok: "Link ready", token };
+  return { ok: t("Link ready"), token };
 }
 
 export async function revokeLinkAction(form: FormData) {

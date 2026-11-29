@@ -30,7 +30,7 @@ async function shot(page, name) {
 }
 
 async function noHorizontalScroll(page, name) {
-  const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
+  const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: Math.min(window.innerWidth, window.screen.width) }));
   check(`${name}: no horizontal scroll`, scroll <= width + 1, `(${scroll} > ${width})`);
 }
 
@@ -366,6 +366,9 @@ async function accounts(browser) {
   await page.locator('input[name="terms"]').check();
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL(/\/welcome/);
+  check("new accounts start in French", await visible(page.getByRole("heading", { name: /Bienvenue, Amina/ })));
+  await page.getByRole("button", { name: "English" }).click();
+  await page.waitForURL(/\/welcome/);
   check("new manager lands on the welcome step", await visible(page.getByRole("heading", { name: /Welcome, Amina/ })));
   await noHorizontalScroll(page, "phone welcome");
   await shot(page, "welcome");
@@ -517,6 +520,34 @@ async function accounts(browser) {
   await context.close();
 }
 
+async function interfaceLanguage(browser) {
+  console.log("Interface language");
+  const context = await browser.newContext({ ...devices["iPhone 13"], locale: "en-GB" });
+  const page = await context.newPage();
+  await staffLogin(page, "karim@dar-zitoun.test");
+  await page.goto(`${BASE}/app/account`);
+  const card = page.getByTestId("language-card");
+  await card.getByRole("button", { name: "Français" }).click();
+  await page.waitForURL(/language=saved/);
+  check("French interface after choosing it", await visible(page.getByRole("heading", { name: "Votre compte" })));
+  await page.goto(`${BASE}/app/forms`);
+  check("French guest forms page", await visible(page.getByRole("heading", { name: "Fiches clients" })));
+  check("French status filters", await visible(page.getByRole("link", { name: /À vérifier/ })));
+  await page.goto(`${BASE}/app/account`);
+  await page.getByTestId("language-card").getByRole("button", { name: "العربية" }).click();
+  await page.waitForURL(/language=saved/);
+  check("Arabic interface is right to left", (await page.locator(".app").getAttribute("dir")) === "rtl");
+  check("Arabic account title", await visible(page.getByRole("heading", { name: "حسابك" })));
+  await page.goto(`${BASE}/app`);
+  await noHorizontalScroll(page, "Arabic today");
+  await shot(page, "today-arabic");
+  await page.goto(`${BASE}/app/account`);
+  await page.getByTestId("language-card").getByRole("button", { name: "English" }).click();
+  await page.waitForURL(/language=saved/);
+  check("back to English", await visible(page.getByRole("heading", { name: "Your account" })));
+  await context.close();
+}
+
 async function passwordReset(browser) {
   console.log("Forgot password");
   const context = await browser.newContext({ ...devices["iPhone 13"], locale: "en-GB" });
@@ -603,6 +634,7 @@ try {
   await isolation(browser);
   await googleSignIn(browser);
   await accounts(browser);
+  await interfaceLanguage(browser);
   await passwordReset(browser);
   await publicPages(browser);
 } catch (err) {

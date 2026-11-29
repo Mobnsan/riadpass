@@ -1,31 +1,49 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
-import { EmptyState, GuestAvatar, GuestCard, groupLabel, SOURCE_LABEL, StatusPill } from "@/components/staff";
+import { EmptyState, GuestAvatar, GuestCard, StatusPill } from "@/components/staff";
+import { groupLabel, SOURCE_LABEL } from "@/lib/staff-labels";
 import { requireStaff } from "@/lib/auth";
 import { countryName } from "@/lib/countries";
 import { formatDate, formatDateTime } from "@/lib/dates";
-import { DOC_LABEL } from "@/components/staff";
+import { DOC_LABEL } from "@/lib/staff-labels";
 import { getTodayOverview, recentActivity } from "@/lib/staff";
+import { getT } from "@/lib/staff-t";
+import type { Translate } from "@/lib/ui-lang";
 
-export const metadata = { title: "Today" };
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t("Today") };
+}
 
-const ACTIVITY_TEXT: Record<string, (d: Record<string, unknown>, who: string | null) => string> = {
-  form_submitted: (d) => `${String(d.name ?? "A guest")} sent ${Number(d.adults) > 1 ? `${d.adults} forms` : "a form"}`,
-  form_confirmed: (_d, who) => `${who ?? "Someone"} confirmed a form`,
-  form_rejected: (_d, who) => `${who ?? "Someone"} rejected a form`,
-  link_created: (d, who) => `${who ?? "Someone"} created a link for ${String(d.label ?? "a guest")}`,
-  qr_regenerated: (_d, who) => `${who ?? "Someone"} replaced the reception QR code`,
-};
+function activityText(t: Translate, action: string, d: Record<string, unknown>, who: string | null): string {
+  const person = who ?? t("Someone");
+  switch (action) {
+    case "form_submitted":
+      return Number(d.adults) > 1
+        ? t("{name} sent {n} forms", { name: String(d.name ?? t("A guest")), n: Number(d.adults) })
+        : t("{name} sent a form", { name: String(d.name ?? t("A guest")) });
+    case "form_confirmed":
+      return t("{who} confirmed a form", { who: person });
+    case "form_rejected":
+      return t("{who} rejected a form", { who: person });
+    case "link_created":
+      return t("{who} created a link for {label}", { who: person, label: String(d.label ?? t("a guest")) });
+    case "qr_regenerated":
+      return t("{who} replaced the reception QR code", { who: person });
+    default:
+      return action;
+  }
+}
 
-function greeting(): string {
+function greeting(t: Translate): string {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Africa/Casablanca" }).format(new Date()));
-  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  return hour < 12 ? t("Good morning") : hour < 18 ? t("Good afternoon") : t("Good evening");
 }
 
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ password?: string; welcome?: string }> }) {
   const flags = await searchParams;
   const session = await requireStaff();
-  const [overview, activity] = await Promise.all([getTodayOverview(session), recentActivity(session)]);
+  const [overview, activity, { t, locale, lang }] = await Promise.all([getTodayOverview(session), recentActivity(session), getT()]);
   const firstName = session.name.split(" ")[0];
   const arrivingReady = overview.arriving.filter((g) => g.status !== "to_review").length;
 
@@ -33,47 +51,47 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     <>
       <header className="top">
         <div className="min-w-0 flex-1">
-          <div className="text-[13px] muted">{formatDate(overview.today, "en-GB", { weekday: "long", day: "numeric", month: "long" })}</div>
-          <h1 className="h1">{greeting()}, {firstName}</h1>
+          <div className="text-[13px] muted">{formatDate(overview.today, locale, { weekday: "long", day: "numeric", month: "long" })}</div>
+          <h1 className="h1">{greeting(t)}, {firstName}</h1>
         </div>
-        <Link href="/app/share" className="btn btn-p"><Icon name="link" className="ico-s" />Share check-in</Link>
+        <Link href="/app/share" className="btn btn-p"><Icon name="link" className="ico-s" />{t("Share check-in")}</Link>
       </header>
       <div className="content">
         {flags.password === "reset" && (
-          <div className="note n-info" role="status" data-testid="reset-done"><Icon name="check" />Your new password is saved. You&apos;re logged in.</div>
+          <div className="note n-info" role="status" data-testid="reset-done"><Icon name="check" />{t("Your new password is saved. You're logged in.")}</div>
         )}
         <div className="kpis">
           <Link href="/app/forms?status=to_review" className="kpi green">
-            <span className="text-[13px] muted">To review</span>
+            <span className="text-[13px] muted">{t("To review")}</span>
             <span className="v" data-testid="kpi-review">{overview.toReview.length}</span>
-            <span className="text-xs muted">{overview.toReview.length ? `oldest ${formatDateTime(overview.toReview[0].createdAt)}` : "all caught up"}</span>
+            <span className="text-xs muted">{overview.toReview.length ? t("oldest {date}", { date: formatDateTime(overview.toReview[0].createdAt, locale) }) : t("all caught up")}</span>
           </Link>
           <div className="kpi">
-            <span className="text-[13px] muted">Arriving today</span>
+            <span className="text-[13px] muted">{t("Arriving today")}</span>
             <span className="v">{overview.arriving.length}</span>
-            <span className="text-xs muted">{arrivingReady} confirmed</span>
+            <span className="text-xs muted">{t("{n} confirmed", { n: arrivingReady })}</span>
           </div>
           <div className="kpi">
-            <span className="text-[13px] muted">Leaving today</span>
+            <span className="text-[13px] muted">{t("Leaving today")}</span>
             <span className="v">{overview.departing.length}</span>
-            <span className="text-xs muted">guests</span>
+            <span className="text-xs muted">{t("guests")}</span>
           </div>
           <div className="kpi">
-            <span className="text-[13px] muted">In the riad tonight</span>
+            <span className="text-[13px] muted">{t("In the riad tonight")}</span>
             <span className="v">{overview.inHouse}</span>
-            <span className="text-xs muted">{overview.linksOpen} links waiting</span>
+            <span className="text-xs muted">{t("{n} links waiting", { n: overview.linksOpen })}</span>
           </div>
         </div>
 
         <div className="split">
           <section className="wide" aria-labelledby="review-title">
             <div className="flex items-center justify-between">
-              <h2 id="review-title" className="h2">Waiting for your check</h2>
-              <Link href="/app/forms" className="text-[13px] font-medium">See all forms</Link>
+              <h2 id="review-title" className="h2">{t("Waiting for your check")}</h2>
+              <Link href="/app/forms" className="text-[13px] font-medium">{t("See all forms")}</Link>
             </div>
             {overview.toReview.length === 0 ? (
-              <EmptyState title="Nothing to review" body="New forms from guests appear here. Share a link or the reception QR code to get started.">
-                <Link href="/app/share" className="btn btn-sm btn-soft mt-2">Share check-in</Link>
+              <EmptyState title={t("Nothing to review")} body={t("New forms from guests appear here. Share a link or the reception QR code to get started.")}>
+                <Link href="/app/share" className="btn btn-sm btn-soft mt-2">{t("Share check-in")}</Link>
               </EmptyState>
             ) : (
               <>
@@ -84,21 +102,21 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                         <GuestAvatar guest={g} />
                         <div className="min-w-0 flex-1">
                           <div className="truncate font-medium">
-                            {g.firstNames} {g.lastName} {groupLabel(g) && <span className="text-xs muted">{groupLabel(g)}</span>}
+                            {g.firstNames} {g.lastName} {groupLabel(g, t) && <span className="text-xs muted">{groupLabel(g, t)}</span>}
                           </div>
                           <div className="truncate text-xs muted">
-                            {countryName(g.nationality, "en")} · {DOC_LABEL[g.documentType]} {g.documentNumber} · {formatDate(g.arrivalDate)} → {formatDate(g.departureDate)}
+                            {countryName(g.nationality, lang)} · {t(DOC_LABEL[g.documentType])} <span dir="ltr">{g.documentNumber}</span> · {formatDate(g.arrivalDate, locale)} → {formatDate(g.departureDate, locale)}
                           </div>
                         </div>
-                        <span className="hidden text-xs muted lg:inline">{SOURCE_LABEL[g.source]} · {formatDateTime(g.createdAt)}</span>
-                        <Link href={`/app/forms/${g.id}`} className="btn btn-sm btn-p">Review</Link>
+                        <span className="hidden text-xs muted lg:inline">{t(SOURCE_LABEL[g.source])} · {formatDateTime(g.createdAt, locale)}</span>
+                        <Link href={`/app/forms/${g.id}`} className="btn btn-sm btn-p">{t("Review")}</Link>
                       </div>
                     ))}
                   </div>
                 </div>
                 <div className="guest-cards">
                   {overview.toReview.map((g) => (
-                    <GuestCard key={g.id} guest={g} action={<Link href={`/app/forms/${g.id}`} className="btn btn-sm btn-p">Review</Link>} />
+                    <GuestCard key={g.id} guest={g} action={<Link href={`/app/forms/${g.id}`} className="btn btn-sm btn-p">{t("Review")}</Link>} />
                   ))}
                 </div>
               </>
@@ -107,15 +125,15 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
           <aside className="narrow">
             <div className="card flex flex-col gap-1">
-              <div className="flex items-center justify-between"><h2 className="h2">Arriving today</h2><span className="pill s-mute">{overview.arriving.length}</span></div>
+              <div className="flex items-center justify-between"><h2 className="h2">{t("Arriving today")}</h2><span className="pill s-mute">{overview.arriving.length}</span></div>
               {overview.arriving.length === 0 ? (
-                <p className="py-3 text-[13px] muted">No arrivals with a form yet.</p>
+                <p className="py-3 text-[13px] muted">{t("No arrivals with a form yet.")}</p>
               ) : (
                 <div className="list text-[13px]">
                   {overview.arriving.map((g) => (
                     <Link key={g.id} href={`/app/forms/${g.id}`} className="text-inherit no-underline" style={{ color: "inherit" }}>
                       <span className="min-w-0 flex-1 truncate font-medium">{g.firstNames} {g.lastName}</span>
-                      {g.room && <span className="muted">Rm {g.room}</span>}
+                      {g.room && <span className="muted">{t("Rm {room}", { room: g.room })}</span>}
                       <StatusPill status={g.status} />
                     </Link>
                   ))}
@@ -123,9 +141,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
               )}
             </div>
             <div className="card flex flex-col gap-1">
-              <div className="flex items-center justify-between"><h2 className="h2">Leaving today</h2><span className="pill s-mute">{overview.departing.length}</span></div>
+              <div className="flex items-center justify-between"><h2 className="h2">{t("Leaving today")}</h2><span className="pill s-mute">{overview.departing.length}</span></div>
               {overview.departing.length === 0 ? (
-                <p className="py-3 text-[13px] muted">No departures today.</p>
+                <p className="py-3 text-[13px] muted">{t("No departures today.")}</p>
               ) : (
                 <div className="list text-[13px]">
                   {overview.departing.map((g) => (
@@ -139,12 +157,12 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             </div>
             {activity.length > 0 && (
               <div className="card flex flex-col gap-1">
-                <h2 className="h2">Recent activity</h2>
+                <h2 className="h2">{t("Recent activity")}</h2>
                 <div className="list text-[13px]">
                   {activity.map((a, i) => (
                     <div key={i}>
-                      <span className="min-w-0 flex-1">{(ACTIVITY_TEXT[a.action] ?? (() => a.action))(a.detail, a.user_name)}</span>
-                      <span className="whitespace-nowrap text-xs muted">{formatDateTime(a.created_at)}</span>
+                      <span className="min-w-0 flex-1">{activityText(t, a.action, a.detail, a.user_name)}</span>
+                      <span className="whitespace-nowrap text-xs muted">{formatDateTime(a.created_at, locale)}</span>
                     </div>
                   ))}
                 </div>

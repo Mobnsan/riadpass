@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/icons";
+import { useUiLang } from "@/components/ui-lang-provider";
 import { photoAction } from "../manage-actions";
 
 type Photo = { id: string; url: string; width: number; height: number; isCover: boolean };
@@ -29,6 +30,7 @@ async function prepare(file: File): Promise<{ blob: Blob; width: number; height:
 
 export function PhotoManager({ propertyId, photos, max }: { propertyId: string; photos: Photo[]; max: number }) {
   const router = useRouter();
+  const { t } = useUiLang();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState("");
@@ -40,7 +42,7 @@ export function PhotoManager({ propertyId, photos, max }: { propertyId: string; 
     setError("");
     const list = files.filter((f) => f.type.startsWith("image/")).slice(0, Math.max(0, room));
     if (files.length && !list.length) {
-      setError(room <= 0 ? `You already have ${max} photos. Delete one to add another.` : "Choose image files (JPEG, PNG or WebP).");
+      setError(room <= 0 ? t("You already have {n} photos. Delete one to add another.", { n: max }) : t("Choose image files (JPEG, PNG or WebP)."));
       return;
     }
     setBusy({ done: 0, total: list.length });
@@ -54,20 +56,20 @@ export function PhotoManager({ propertyId, photos, max }: { propertyId: string; 
         const res = await fetch(`/api/properties/${propertyId}/photos`, { method: "POST", body });
         if (!res.ok) {
           const data = (await res.json().catch(() => ({}))) as { error?: string };
-          setError(data.error ?? "That photo couldn't be added. Try again.");
+          setError(data.error ? t(data.error) : t("That photo couldn't be added. Try again."));
         }
       } catch {
-        setError(`"${file.name}" couldn't be read. Try a JPEG or PNG photo.`);
+        setError(t("\"{name}\" couldn't be read. Try a JPEG or PNG photo.", { name: file.name }));
       }
       setBusy({ done: i + 1, total: list.length });
     }
     setBusy(null);
-    if (files.length > list.length && room > 0) setError(`Only ${room} more photo${room === 1 ? "" : "s"} fit. The rest weren't added.`);
+    if (files.length > list.length && room > 0) setError(t("Only {n} more photos fit. The rest weren't added.", { n: room }));
     router.refresh();
   }
 
   const act = (photoId: string, op: "cover" | "left" | "right" | "delete") => {
-    if (op === "delete" && !window.confirm("Delete this photo? Guests will no longer see it.")) return;
+    if (op === "delete" && !window.confirm(t("Delete this photo? Guests will no longer see it."))) return;
     const form = new FormData();
     form.set("propertyId", propertyId);
     form.set("photoId", photoId);
@@ -81,24 +83,24 @@ export function PhotoManager({ propertyId, photos, max }: { propertyId: string; 
   return (
     <section className="card flex flex-col gap-4" data-testid="photo-manager">
       <div className="flex flex-wrap items-baseline gap-2">
-        <h2 className="h2 flex-1">Photos</h2>
-        <span className="text-[13px] muted">{photos.length} of {max}</span>
+        <h2 className="h2 flex-1">{t("Photos")}</h2>
+        <span className="text-[13px] muted">{t("{n} of {limit}", { n: photos.length, limit: max })}</span>
       </div>
-      <p className="text-[13.5px] muted">Guests see these when they open your check-in link. The cover also appears on your reception screen.</p>
+      <p className="text-[13.5px] muted">{t("Guests see these when they open your check-in link. The cover also appears on your reception screen.")}</p>
 
       {photos.length > 0 && (
         <ul className={`photo-grid ${pending ? "opacity-70" : ""}`}>
           {photos.map((p, i) => (
             <li key={p.id} className="photo-tile" data-testid="photo-tile">
-              <img src={p.url} alt={`Property photo ${i + 1}`} loading="lazy" width={p.width} height={p.height} />
-              {p.isCover && <span className="photo-badge"><Icon name="star" className="ico-s" />Cover</span>}
+              <img src={p.url} alt={t("Property photo {n}", { n: i + 1 })} loading="lazy" width={p.width} height={p.height} />
+              {p.isCover && <span className="photo-badge"><Icon name="star" className="ico-s" />{t("Cover")}</span>}
               <div className="photo-actions">
                 {!p.isCover && (
-                  <button type="button" onClick={() => act(p.id, "cover")} aria-label="Make this the cover photo" title="Make cover"><Icon name="star" className="ico-s" /></button>
+                  <button type="button" onClick={() => act(p.id, "cover")} aria-label={t("Make this the cover photo")} title={t("Make cover")}><Icon name="star" className="ico-s" /></button>
                 )}
-                <button type="button" onClick={() => act(p.id, "left")} disabled={i === 0} aria-label="Move earlier" title="Move earlier"><Icon name="back" className="ico-s" /></button>
-                <button type="button" onClick={() => act(p.id, "right")} disabled={i === photos.length - 1} aria-label="Move later" title="Move later"><Icon name="forward" className="ico-s" /></button>
-                <button type="button" onClick={() => act(p.id, "delete")} aria-label="Delete photo" title="Delete" className="danger"><Icon name="trash" className="ico-s" /></button>
+                <button type="button" onClick={() => act(p.id, "left")} disabled={i === 0} aria-label={t("Move earlier")} title={t("Move earlier")}><Icon name="back" className="ico-s" /></button>
+                <button type="button" onClick={() => act(p.id, "right")} disabled={i === photos.length - 1} aria-label={t("Move later")} title={t("Move later")}><Icon name="forward" className="ico-s" /></button>
+                <button type="button" onClick={() => act(p.id, "delete")} aria-label={t("Delete photo")} title={t("Delete")} className="danger"><Icon name="trash" className="ico-s" /></button>
               </div>
             </li>
           ))}
@@ -125,13 +127,13 @@ export function PhotoManager({ propertyId, photos, max }: { propertyId: string; 
           <span className="dz-ico"><Icon name="image" /></span>
           {busy ? (
             <span className="flex w-full max-w-[260px] flex-col items-center gap-2">
-              <span className="font-medium">Adding photo {Math.min(busy.done + 1, busy.total)} of {busy.total}…</span>
+              <span className="font-medium">{t("Adding photo {n} of {total}…", { n: Math.min(busy.done + 1, busy.total), total: busy.total })}</span>
               <span className="meter w-full"><span style={{ width: `${(busy.done / busy.total) * 100}%` }} /></span>
             </span>
           ) : (
             <>
-              <span className="font-medium">Add photos of your property</span>
-              <span className="text-[12.5px] muted">Tap to choose, or drop them here · up to {room} more · resized automatically</span>
+              <span className="font-medium">{t("Add photos of your property")}</span>
+              <span className="text-[12.5px] muted">{t("Tap to choose, or drop them here · up to {n} more · resized automatically", { n: room })}</span>
             </>
           )}
         </button>

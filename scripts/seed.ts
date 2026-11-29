@@ -58,11 +58,11 @@ async function main() {
       params: [zitoun, annex, fes, zitounOrg, fesOrg],
     },
     {
-      text: `insert into users (id, organization_id, name, email, password_hash, role, email_verified) values
-             ($1, $4, 'Salma Idrissi', 'salma@dar-zitoun.test', $6, 'receptionist', false),
-             ($2, $4, 'Karim Benali', 'karim@dar-zitoun.test', $6, 'manager', true),
-             ($3, $5, 'Nadia Tazi', 'nadia@dar-lalla-fes.test', $6, 'manager', true),
-             (gen_random_uuid(), null, 'RiadPass Admin', 'admin@riadpass.test', $6, 'manager', true)`,
+      text: `insert into users (id, organization_id, name, email, password_hash, role, email_verified, ui_language) values
+             ($1, $4, 'Salma Idrissi', 'salma@dar-zitoun.test', $6, 'receptionist', false, 'en'),
+             ($2, $4, 'Karim Benali', 'karim@dar-zitoun.test', $6, 'manager', true, 'en'),
+             ($3, $5, 'Nadia Tazi', 'nadia@dar-lalla-fes.test', $6, 'manager', true, 'en'),
+             (gen_random_uuid(), null, 'RiadPass Admin', 'admin@riadpass.test', $6, 'manager', true, 'en')`,
       params: [salma, karim, nadia, zitounOrg, fesOrg, hash],
     },
     {

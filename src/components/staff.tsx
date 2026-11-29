@@ -1,28 +1,16 @@
+"use client";
+
 import Link from "next/link";
 import { countryName } from "@/lib/countries";
-import { formatDate } from "@/lib/dates";
 import type { GuestStatus } from "@/lib/domain";
+import { DOC_LABEL, groupLabel, STATUS_LABEL, stayLabel } from "@/lib/staff-labels";
 import type { GuestRow } from "@/lib/staff";
 import { avatarTone, initials } from "./icons";
-
-export const STATUS_LABEL: Record<GuestStatus, string> = {
-  to_review: "To review",
-  confirmed: "Confirmed",
-  rejected: "Rejected",
-  declared: "Declared",
-};
-
-export const DOC_LABEL: Record<string, string> = {
-  passport: "Passport",
-  cnie: "CNIE",
-  residence_permit: "Residence permit",
-  other: "Other",
-};
-
-export const SOURCE_LABEL: Record<string, string> = { link: "Personal link", qr: "Reception QR", reception: "At reception" };
+import { useUiLang } from "./ui-lang-provider";
 
 export function StatusPill({ status }: { status: GuestStatus }) {
-  return <span className={`pill s-${status}`}>{STATUS_LABEL[status]}</span>;
+  const { t } = useUiLang();
+  return <span className={`pill s-${status}`}>{t(STATUS_LABEL[status])}</span>;
 }
 
 export function GuestAvatar({ guest, size = 40 }: { guest: Pick<GuestRow, "firstNames" | "lastName">; size?: number }) {
@@ -33,20 +21,9 @@ export function GuestAvatar({ guest, size = 40 }: { guest: Pick<GuestRow, "first
   );
 }
 
-export function groupLabel(g: Pick<GuestRow, "groupAdults" | "groupChildren" | "isPrimary">): string {
-  if (!g.isPrimary) return "Companion";
-  const parts = [];
-  if (g.groupAdults > 1) parts.push(`+${g.groupAdults - 1} adult${g.groupAdults > 2 ? "s" : ""}`);
-  if (g.groupChildren > 0) parts.push(`${g.groupChildren} child${g.groupChildren > 1 ? "ren" : ""}`);
-  return parts.join(", ");
-}
-
-export function stayLabel(g: Pick<GuestRow, "arrivalDate" | "departureDate">): string {
-  return `${formatDate(g.arrivalDate)} → ${formatDate(g.departureDate)}`;
-}
-
 export function GuestCard({ guest, action }: { guest: GuestRow; action?: React.ReactNode }) {
-  const extra = groupLabel(guest);
+  const { t, lang, locale } = useUiLang();
+  const extra = groupLabel(guest, t);
   return (
     <div className="card-tight flex items-center gap-3">
       <GuestAvatar guest={guest} />
@@ -56,9 +33,9 @@ export function GuestCard({ guest, action }: { guest: GuestRow; action?: React.R
           {extra && <span className="text-xs muted"> · {extra}</span>}
         </div>
         <div className="truncate text-xs muted">
-          {countryName(guest.nationality, "en")} · {DOC_LABEL[guest.documentType]} <span className="mono">{guest.documentNumber}</span>
+          {countryName(guest.nationality, lang)} · {t(DOC_LABEL[guest.documentType])} <span className="mono" dir="ltr">{guest.documentNumber}</span>
         </div>
-        <div className="text-xs muted">{stayLabel(guest)}{guest.room ? ` · Room ${guest.room}` : ""}</div>
+        <div className="text-xs muted">{stayLabel(guest, locale)}{guest.room ? ` · ${t("Room {room}", { room: guest.room })}` : ""}</div>
       </Link>
       {action ?? <StatusPill status={guest.status} />}
     </div>

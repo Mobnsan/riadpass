@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { query, withOrg } from "./db";
 import type { GoogleIdentity } from "./google";
+import { DEFAULT_UI_LANG, isUiLang, type UiLang } from "./ui-lang";
 export { MIN_PASSWORD_LENGTH } from "./auth-rules";
 
 export type Role = "receptionist" | "manager";
@@ -25,6 +26,7 @@ export type StaffSession = {
   mustChangePassword: boolean;
   propertyCount: number;
   platformAdmin: boolean;
+  uiLang: UiLang;
 };
 
 export type UserContext = {
@@ -41,6 +43,7 @@ export type UserContext = {
   propertyId: string | null;
   propertyCount: number;
   platformAdmin: boolean;
+  uiLang: UiLang;
 };
 
 export const SESSION_COOKIE = "rp_session";
@@ -107,6 +110,7 @@ type ContextRow = {
   suspended: boolean | null;
   property_id: string | null;
   property_count: number;
+  ui_language: string;
 };
 
 export const loadUserContext = cache(async (userId: string, propertyId: string | null): Promise<UserContext | null> => {
@@ -126,6 +130,7 @@ export const loadUserContext = cache(async (userId: string, propertyId: string |
     propertyId: row.property_id,
     propertyCount: row.property_count,
     platformAdmin: row.email_verified && platformAdminEmails().includes(row.email.toLowerCase()),
+    uiLang: isUiLang(row.ui_language) ? row.ui_language : DEFAULT_UI_LANG,
   };
 });
 
@@ -156,6 +161,7 @@ export function staffFromUser(user: UserContext | null): StaffSession | null {
     mustChangePassword: user.mustChangePassword,
     propertyCount: user.propertyCount,
     platformAdmin: user.platformAdmin,
+    uiLang: user.uiLang,
   };
 }
 
@@ -178,6 +184,7 @@ export async function requireStaff(options: { allowPasswordChange?: boolean } = 
     mustChangePassword: user.mustChangePassword,
     propertyCount: user.propertyCount,
     platformAdmin: user.platformAdmin,
+    uiLang: user.uiLang,
   };
 }
 
@@ -229,6 +236,10 @@ export async function rateLimit(key: string, max: number, windowSeconds: number)
 
 export async function clearRateLimit(key: string): Promise<void> {
   await query((sql) => sql`select clear_rate_limit(${key})`);
+}
+
+export async function setUiLanguage(userId: string, lang: UiLang): Promise<void> {
+  await query((sql) => sql`select set_ui_language(${userId}, ${lang})`);
 }
 
 export function sessionCookieOptions() {
