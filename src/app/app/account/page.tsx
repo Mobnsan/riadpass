@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { GoogleMark, Icon, type IconName } from "@/components/icons";
-import { getAccount, requireStaff } from "@/lib/auth";
+import { getAccount, otherSignedInDevices, requireStaff } from "@/lib/auth";
 import { getT } from "@/lib/staff-t";
 import { UI_LANGUAGE_NAMES, UI_LANGUAGES } from "@/lib/ui-lang";
 import { googleConfig } from "@/lib/google";
 import { logoutAction } from "../../login/actions";
 import { RenameOrganizationForm } from "../manage-forms";
-import { setLanguageAction, unlinkGoogleAction } from "./actions";
+import { setLanguageAction, signOutOthersAction, unlinkGoogleAction } from "./actions";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -25,14 +25,16 @@ const MESSAGES: Record<string, { tone: "n-info" | "n-bad"; text: string }> = {
   unlink_blocked: { tone: "n-bad", text: "Set a password before disconnecting Google, or you won't be able to log in." },
 };
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ google?: string; password?: string; language?: string }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ google?: string; password?: string; language?: string; devices?: string }> }) {
   const session = await requireStaff();
   const { t, lang } = await getT();
-  const [account, { google, password, language }] = await Promise.all([getAccount(session), searchParams]);
+  const [account, { google, password, language, devices }, otherDevices] = await Promise.all([getAccount(session), searchParams, otherSignedInDevices(session.userId)]);
   const message =
     password === "changed"
       ? { tone: "n-info" as const, text: "Your password has been changed." }
-      : language === "saved"
+      : devices !== undefined
+        ? { tone: "n-info" as const, text: devices === "1" ? t("Signed out 1 other device.") : t("Signed out {n} other devices.", { n: Number(devices) || 0 }) }
+        : language === "saved"
         ? { tone: "n-info" as const, text: "Language saved." }
         : google
           ? MESSAGES[google]
@@ -154,6 +156,20 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               <form action={logoutAction}>
                 <button className="btn"><Icon name="logout" className="ico-s" />{t("Log out")}</button>
               </form>
+              <div className="flex flex-col gap-2 border-t border-[var(--line)] pt-3" data-testid="devices">
+                <p className="text-[13px] muted">
+                  {otherDevices === 0
+                    ? t("You're not signed in anywhere else.")
+                    : otherDevices === 1
+                      ? t("You're also signed in on 1 other device.")
+                      : t("You're also signed in on {n} other devices.", { n: otherDevices })}
+                </p>
+                {otherDevices > 0 && (
+                  <form action={signOutOthersAction}>
+                    <button className="btn btn-sm">{t("Sign out everywhere else")}</button>
+                  </form>
+                )}
+              </div>
             </section>
           </div>
         </div>

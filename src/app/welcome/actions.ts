@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createOrganization } from "@/lib/accounts";
-import { requireUser, startSession } from "@/lib/auth";
+import { requireUser, updateSession } from "@/lib/auth";
 import { PLAN_CODES } from "@/lib/plans";
 
 export type WelcomeState = { fields?: Record<string, string>; error?: string };
@@ -28,6 +28,6 @@ export async function welcomeAction(_prev: WelcomeState, form: FormData): Promis
   }
   const created = await createOrganization(user.userId, parsed.data);
   if (!created) redirect("/app");
-  await startSession({ userId: user.userId, orgId: created.organizationId, propertyId: created.propertyId, role: "manager", name: user.name });
+  await updateSession({ userId: user.userId, orgId: created.organizationId, propertyId: created.propertyId, role: "manager", name: user.name });
   redirect("/app?welcome=1");
 }

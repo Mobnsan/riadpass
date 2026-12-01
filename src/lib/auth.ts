@@ -47,7 +47,10 @@ export type UserContext = {
 };
 
 export const SESSION_COOKIE = "rp_session";
-const MAX_AGE_SECONDS = 60 * 60 * 12;
+export const REFRESH_COOKIE = "rp_refresh";
+const ACCESS_SECONDS = 60 * 15;
+const PERSISTENT_SECONDS = 60 * 60 * 24 * 30;
+const BROWSER_SESSION_SECONDS = 60 * 60 * 12;
 const DUMMY_HASH = "$2b$10$3wZNMiy9.79N8IQo6TxZl.ppo2odV7hqhoqqzfvEmeg4CG17c2CJ2";
 
 bcrypt.setRandomFallback((length) => Array.from(crypto.getRandomValues(new Uint8Array(length))));
@@ -70,7 +73,7 @@ export async function createSessionToken(session: TokenSession): Promise<string>
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(session.userId)
     .setIssuedAt()
-    .setExpirationTime(`${MAX_AGE_SECONDS}s`)
+    .setExpirationTime(`${ACCESS_SECONDS}s`)
     .sign(secret());
 }
 
@@ -242,18 +245,93 @@ export async function setUiLanguage(userId: string, lang: UiLang): Promise<void>
   await query((sql) => sql`select set_ui_language(${userId}, ${lang})`);
 }
 
-export function sessionCookieOptions() {
-  return { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge: MAX_AGE_SECONDS };
+function secureCookie() {
+  return { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/" };
 }
 
-export async function startSession(session: TokenSession): Promise<void> {
+export function sessionCookieOptions() {
+  return { ...secureCookie(), maxAge: ACCESS_SECONDS };
+}
+
+export function refreshCookieOptions(persistent: boolean) {
+  return persistent ? { ...secureCookie(), maxAge: PERSISTENT_SECONDS } : secureCookie();
+}
+
+function newRefreshToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function hashToken(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export type SessionCookie = { name: string; value: string; options: ReturnType<typeof secureCookie> & { maxAge?: number } };
+
+export async function issueSessionCookies(session: TokenSession, options: { persistent: boolean; replacing?: string }): Promise<SessionCookie[]> {
+  if (options.replacing) await revokeRefreshToken(options.replacing);
+  const refresh = newRefreshToken();
+  const lifetime = options.persistent ? PERSISTENT_SECONDS : BROWSER_SESSION_SECONDS;
+  const hash = await hashToken(refresh);
+  await query((sql) => sql`select issue_refresh_token(${session.userId}, ${hash}, ${session.propertyId}, ${options.persistent}, ${lifetime})`);
+  return [
+    { name: SESSION_COOKIE, value: await createSessionToken(session), options: sessionCookieOptions() },
+    { name: REFRESH_COOKIE, value: refresh, options: refreshCookieOptions(options.persistent) },
+  ];
+}
+
+export async function startSession(session: TokenSession, options: { persistent?: boolean } = {}): Promise<void> {
+  const store = await cookies();
+  const cookiesToSet = await issueSessionCookies(session, { persistent: options.persistent ?? true, replacing: store.get(REFRESH_COOKIE)?.value });
+  for (const c of cookiesToSet) store.set(c.name, c.value, c.options);
+}
+
+export async function updateSession(session: TokenSession): Promise<void> {
   const store = await cookies();
   store.set(SESSION_COOKIE, await createSessionToken(session), sessionCookieOptions());
+  const refresh = store.get(REFRESH_COOKIE)?.value;
+  if (!refresh) return;
+  const hash = await hashToken(refresh);
+  await query((sql) => sql`select set_refresh_property(${hash}, ${session.propertyId})`);
+}
+
+export type RefreshedSession = { session: TokenSession; access: string; refresh: string | null; persistent: boolean };
+
+export async function refreshSession(refreshToken: string): Promise<RefreshedSession | null> {
+  const next = newRefreshToken();
+  const [row] = await query(
+    async (sql) =>
+      sql<{ user_id: string; organization_id: string | null; role: Role; name: string; property_id: string | null; persistent: boolean; rotated: boolean }[]>`
+        select * from rotate_refresh_token(${await hashToken(refreshToken)}, ${await hashToken(next)})`,
+  );
+  if (!row) return null;
+  const session: TokenSession = { userId: row.user_id, orgId: row.organization_id, propertyId: row.property_id, role: row.role, name: row.name };
+  return { session, access: await createSessionToken(session), refresh: row.rotated ? next : null, persistent: row.persistent };
+}
+
+export async function revokeRefreshToken(refreshToken: string): Promise<void> {
+  await query(async (sql) => sql`select revoke_refresh_family(${await hashToken(refreshToken)})`);
 }
 
 export async function endSession(): Promise<void> {
   const store = await cookies();
+  const refresh = store.get(REFRESH_COOKIE)?.value;
+  if (refresh) await revokeRefreshToken(refresh);
   store.delete(SESSION_COOKIE);
+  store.delete(REFRESH_COOKIE);
+}
+
+export async function signOutOtherDevices(userId: string): Promise<number> {
+  const store = await cookies();
+  const refresh = store.get(REFRESH_COOKIE)?.value ?? "";
+  const [row] = await query(async (sql) => sql<{ n: number }[]>`select revoke_user_refresh_tokens(${userId}, ${await hashToken(refresh)}) as n`);
+  return row.n;
+}
+
+export async function otherSignedInDevices(userId: string): Promise<number> {
+  const [row] = await query((sql) => sql<{ n: number }[]>`select user_signed_in_devices(${userId}) as n`);
+  return Math.max(0, row.n - 1);
 }
 
 export async function signInWithGoogle(identity: GoogleIdentity): Promise<TokenSession | null> {

@@ -14,7 +14,7 @@ import {
   setMemberAccess,
   updatePropertySettings,
 } from "@/lib/accounts";
-import { changePassword, checkPassword, loadUserContext, requireManager, requireStaff, startSession } from "@/lib/auth";
+import { changePassword, checkPassword, loadUserContext, requireManager, requireStaff, startSession, updateSession } from "@/lib/auth";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-rules";
 import { LANGUAGES } from "@/lib/domain";
 import { deletePhoto, movePhoto, setCoverPhoto } from "@/lib/photos";
@@ -39,7 +39,7 @@ export async function switchPropertyAction(form: FormData) {
   if (!id.success) return;
   const ctx = await loadUserContext(session.userId, id.data);
   if (ctx?.propertyId !== id.data) return;
-  await startSession({ userId: session.userId, orgId: session.orgId, propertyId: id.data, role: session.role, name: session.name });
+  await updateSession({ userId: session.userId, orgId: session.orgId, propertyId: id.data, role: session.role, name: session.name });
   revalidatePath("/app", "layout");
   redirect(String(form.get("next") ?? "") === "settings" ? `/app/properties/${id.data}` : "/app");
 }
@@ -58,7 +58,7 @@ export async function addPropertyAction(_prev: FormState, form: FormData): Promi
   if (!parsed.success) return { fields: fieldErrors(parsed.error, t) };
   const id = await addProperty(session, parsed.data);
   if (!id) return { error: t("Your plan doesn't allow another property. Choose a bigger plan first.") };
-  await startSession({ userId: session.userId, orgId: session.orgId, propertyId: id, role: session.role, name: session.name });
+  await updateSession({ userId: session.userId, orgId: session.orgId, propertyId: id, role: session.role, name: session.name });
   revalidatePath("/app", "layout");
   redirect(`/app/properties/${id}?added=1`);
 }
@@ -181,6 +181,7 @@ export async function changePasswordAction(_prev: FormState, form: FormData): Pr
   if (confirm !== next) fields.confirm = t("The two passwords are different");
   if (Object.keys(fields).length) return { fields };
   await changePassword(session, next);
+  await startSession({ userId: session.userId, orgId: session.orgId, propertyId: session.propertyId, role: session.role, name: session.name });
   revalidatePath("/app", "layout");
   redirect(session.mustChangePassword ? "/app" : "/app/account?password=changed");
 }

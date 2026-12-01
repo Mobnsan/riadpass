@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createResetToken, createSessionToken, currentUser, RESET_COOKIE, resetCookieOptions, linkGoogle, secret, SESSION_COOKIE, sessionCookieOptions, signInWithGoogle, signUpWithGoogle, type TokenSession } from "@/lib/auth";
+import { createResetToken, currentUser, issueSessionCookies, RESET_COOKIE, REFRESH_COOKIE, resetCookieOptions, linkGoogle, secret, signInWithGoogle, signUpWithGoogle, type TokenSession } from "@/lib/auth";
 import { exchangeCode, FLOW_COOKIE, flowCookieOptions, type FlowMode, type GoogleIdentity, googleConfig, openFlow, verifyGoogleIdToken } from "@/lib/google";
 import { appOrigin } from "@/lib/url";
 
@@ -14,9 +14,9 @@ function redirectTo(url: string): NextResponse {
   return response;
 }
 
-async function signedIn(origin: string, session: TokenSession, to: string): Promise<NextResponse> {
+async function signedIn(request: NextRequest, origin: string, session: TokenSession, to: string): Promise<NextResponse> {
   const response = redirectTo(`${origin}${to}`);
-  response.cookies.set(SESSION_COOKIE, await createSessionToken(session), sessionCookieOptions());
+  for (const c of await issueSessionCookies(session, { persistent: true, replacing: request.cookies.get(REFRESH_COOKIE)?.value })) response.cookies.set(c.name, c.value, c.options);
   return response;
 }
 
@@ -60,10 +60,10 @@ export async function GET(request: NextRequest) {
   }
 
   const existing = await signInWithGoogle(identity);
-  if (existing) return signedIn(origin, existing, "/app");
+  if (existing) return signedIn(request, origin, existing, "/app");
   if (flow.mode === "login") return fail("no_account", "/signup");
 
   const created = await signUpWithGoogle(identity);
   if (created.kind === "email_taken") return fail("email_taken");
-  return signedIn(origin, created.session, "/welcome");
+  return signedIn(request, origin, created.session, "/welcome");
 }

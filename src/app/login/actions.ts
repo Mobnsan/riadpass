@@ -19,7 +19,7 @@ export async function loginAction(_prev: State, form: FormData): Promise<State> 
   if (!session) return { error: "Wrong email or password.", email };
 
   await clearRateLimit(emailKey);
-  await startSession(session);
+  await startSession(session, { persistent: form.get("remember") === "on" });
   redirect("/app");
 }
 

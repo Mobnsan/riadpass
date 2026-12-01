@@ -26,6 +26,13 @@ export function LoginForm({ googleEnabled, googleError }: { googleEnabled: boole
       )}
       <Field name="email" label="Email" type="email" icon="mail" autoComplete="email" required defaultValue={state.email} placeholder="you@yourriad.com" />
       <Field name="password" label="Password" type="password" icon="lock" reveal autoComplete="current-password" required placeholder="Your password" />
+      <label className="flex items-start gap-2.5 text-[13.5px]">
+        <input type="checkbox" name="remember" defaultChecked className="mt-[3px] h-4 w-4 flex-none accent-[var(--green)]" />
+        <span>
+          Keep me signed in on this device
+          <span className="block text-[12.5px] muted">Untick on a shared reception computer.</span>
+        </span>
+      </label>
       {state.error && (
         <div className="note n-bad" role="alert">
           {state.error}

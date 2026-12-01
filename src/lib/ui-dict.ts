@@ -1,5 +1,11 @@
 export const DICTIONARY: Record<"fr" | "ar", Record<string, string>> = {
   fr: {
+    "Signed out 1 other device.": "1 autre appareil a été déconnecté.",
+    "Signed out {n} other devices.": "{n} autres appareils ont été déconnectés.",
+    "You're not signed in anywhere else.": "Vous n’êtes connecté sur aucun autre appareil.",
+    "You're also signed in on 1 other device.": "Vous êtes aussi connecté sur 1 autre appareil.",
+    "You're also signed in on {n} other devices.": "Vous êtes aussi connecté sur {n} autres appareils.",
+    "Sign out everywhere else": "Déconnecter les autres appareils",
     "Did you mean {suggestion}? Fix it, or submit again to keep what you typed.": "Vouliez-vous dire {suggestion} ? Corrigez-le, ou validez à nouveau pour garder ce que vous avez saisi.",
     "Use a permanent email address, not a temporary inbox.": "Utilisez une adresse e-mail permanente, pas une boîte temporaire.",
     "This email address can't receive mail. Check the part after the @.": "Cette adresse ne peut pas recevoir d’e-mails. Vérifiez la partie après le @.",
@@ -471,6 +477,12 @@ export const DICTIONARY: Record<"fr" | "ar", Record<string, string>> = {
     "{who} replaced the reception QR code": "{who} a remplacé le QR code de la réception"
   },
   ar: {
+    "Signed out 1 other device.": "تم تسجيل الخروج من جهاز آخر واحد.",
+    "Signed out {n} other devices.": "تم تسجيل الخروج من {n} أجهزة أخرى.",
+    "You're not signed in anywhere else.": "أنت غير متصل على أي جهاز آخر.",
+    "You're also signed in on 1 other device.": "أنت متصل أيضًا على جهاز آخر واحد.",
+    "You're also signed in on {n} other devices.": "أنت متصل أيضًا على {n} أجهزة أخرى.",
+    "Sign out everywhere else": "تسجيل الخروج من الأجهزة الأخرى",
     "Did you mean {suggestion}? Fix it, or submit again to keep what you typed.": "هل تقصد {suggestion}؟ صحّحه، أو أرسل مرة أخرى للاحتفاظ بما كتبته.",
     "Use a permanent email address, not a temporary inbox.": "استخدم بريدًا إلكترونيًا دائمًا، وليس صندوق بريد مؤقتًا.",
     "This email address can't receive mail. Check the part after the @.": "لا يمكن لهذا العنوان استقبال الرسائل. تحقّق من الجزء بعد @.",

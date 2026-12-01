@@ -607,6 +607,56 @@ async function passwordReset(browser) {
   await context.close();
 }
 
+async function staySignedIn(browser) {
+  console.log("Staying signed in");
+  const manager = "nadia@dar-lalla-fes.test";
+  const context = await browser.newContext({ locale: "en-GB" });
+  const page = await context.newPage();
+  const jar = async (ctx = context) => Object.fromEntries((await ctx.cookies()).map((c) => [c.name, c]));
+  const now = () => Date.now() / 1000;
+  await staffLogin(page, manager);
+  let c = await jar();
+  check("login gives a 15-minute access token", !!c.rp_session && c.rp_session.expires - now() <= 15 * 60 + 5);
+  check("login gives a 30-day refresh token", !!c.rp_refresh && c.rp_refresh.expires - now() > 29 * 86400);
+  const firstRefresh = c.rp_refresh?.value;
+  await context.clearCookies({ name: "rp_session" });
+  await page.goto(`${BASE}/app`);
+  check("an expired access token is renewed without the login page", /\/app/.test(page.url()) && (await visible(page.locator("h1").first())));
+  c = await jar();
+  check("renewing issues a fresh access token", !!c.rp_session);
+  check("renewing replaces the refresh token", !!c.rp_refresh && c.rp_refresh.value !== firstRefresh);
+  await page.goto(`${BASE}/login`);
+  check("a signed-in manager skips the login page", /\/app/.test(page.url()));
+
+  const other = await browser.newContext({ locale: "en-GB" });
+  const otherPage = await other.newPage();
+  await staffLogin(otherPage, manager);
+  await page.goto(`${BASE}/app/account`);
+  check("account page counts other signed-in devices", await visible(page.getByText(/also signed in on \d+ other device/)));
+  await page.getByRole("button", { name: "Sign out everywhere else" }).click();
+  check("other devices can be signed out", await visible(page.getByText(/Signed out \d+ other device/)));
+  await other.clearCookies({ name: "rp_session" });
+  await otherPage.goto(`${BASE}/app`);
+  check("a signed-out device has to log in again", /\/login/.test(otherPage.url()));
+  await page.goto(`${BASE}/app`);
+  check("this device stays signed in", /\/app/.test(page.url()));
+  await other.close();
+
+  await logout(page);
+  c = await jar();
+  check("logging out removes the refresh token", !c.rp_refresh && !c.rp_session);
+
+  await page.goto(`${BASE}/login`);
+  await page.getByLabel("Email").fill(manager);
+  await page.getByLabel("Password", { exact: true }).fill("riadpass-demo");
+  await page.getByLabel(/Keep me signed in/).uncheck();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await page.waitForURL(/\/app/, { waitUntil: "commit" });
+  c = await jar();
+  check("without 'keep me signed in' the login ends with the browser", !!c.rp_refresh && c.rp_refresh.expires === -1);
+  await context.close();
+}
+
 async function publicPages(browser) {
   console.log("Public pages");
   for (const [vp, label] of [[{ width: 390, height: 844 }, "phone"], [{ width: 1280, height: 900 }, "desktop"]]) {
@@ -656,6 +706,7 @@ try {
   await accounts(browser);
   await interfaceLanguage(browser);
   await passwordReset(browser);
+  await staySignedIn(browser);
   await publicPages(browser);
 } catch (err) {
   failures.push(String(err?.stack ?? err));

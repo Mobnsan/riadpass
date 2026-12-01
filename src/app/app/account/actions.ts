@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { requireStaff, requireUser, setUiLanguage, unlinkGoogle } from "@/lib/auth";
+import { requireStaff, requireUser, setUiLanguage, signOutOtherDevices, unlinkGoogle } from "@/lib/auth";
 import { isUiLang } from "@/lib/ui-lang";
 
 export async function unlinkGoogleAction() {
@@ -17,4 +17,10 @@ export async function setLanguageAction(form: FormData) {
   if (isUiLang(lang)) await setUiLanguage(user.userId, lang);
   revalidatePath("/", "layout");
   redirect(String(form.get("back") ?? "") === "welcome" ? "/welcome" : "/app/account?language=saved");
+}
+
+export async function signOutOthersAction() {
+  const user = await requireUser();
+  const count = await signOutOtherDevices(user.userId);
+  redirect(`/app/account?devices=${count}`);
 }
