@@ -9,6 +9,8 @@ import { CheckinFlow } from "./flow/CheckinFlow";
 
 export const dynamic = "force-dynamic";
 
+const EARLY_TAPS = `(function(){var t=window.__rpTaps=[];function f(e){var b=e.target&&e.target.closest&&e.target.closest("button");if(b&&!b.disabled)t.push(b)}document.addEventListener("click",f,true);window.__rpTapsStop=function(){document.removeEventListener("click",f,true)}})()`;
+
 export const metadata: Metadata = { title: "Online check-in", robots: { index: false, follow: false } };
 
 async function preferredLanguage(param: string | undefined, allowed: Language[]): Promise<Language> {
@@ -31,11 +33,14 @@ export default async function CheckinPage({ params, searchParams }: { params: Pr
   if (state.kind === "ok") {
     const p = state.property;
     return (
-      <CheckinFlow
+      <>
+        <script dangerouslySetInnerHTML={{ __html: EARLY_TAPS }} />
+        <CheckinFlow
         token={token}
         initialLang={language}
         property={{ name: p.name, city: p.city, address: p.address, phone: p.phone, coverImage: p.coverImage, photos: p.photos, languages: p.languages }}
-      />
+        />
+      </>
     );
   }
 

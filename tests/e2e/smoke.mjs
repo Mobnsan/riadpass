@@ -42,6 +42,22 @@ async function sign(page) {
   await page.mouse.up();
 }
 
+async function earlyTaps(browser) {
+  console.log("Taps made while the guest page is still loading");
+  const context = await browser.newContext({ ...devices["iPhone 13"], locale: "en-GB" });
+  const page = await context.newPage();
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await route.continue();
+  });
+  await page.goto(`${BASE}/c/demo-reception-qr-zitoun?lang=en`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("radio", { name: "Français" }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  const welcome = await page.locator("main[lang=fr] .g-foot .btn-p").waitFor({ timeout: 20000 }).then(() => true).catch(() => false);
+  check("taps before the page is ready are not lost", welcome);
+  await context.close();
+}
+
 async function guestFlow(browser) {
   console.log("Guest check-in on a phone");
   const context = await browser.newContext({ ...devices["iPhone 13"], locale: "en-GB" });
@@ -705,6 +721,7 @@ browser.newPage = async (opts) => {
 };
 try {
   await linkStates(browser);
+  await earlyTaps(browser);
   const reference = await guestFlow(browser);
   await arabic(browser);
   await reception(browser, reference, { width: 1280, height: 900 }, "desktop");

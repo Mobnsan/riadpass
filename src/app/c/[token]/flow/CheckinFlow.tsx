@@ -112,6 +112,13 @@ function saveJson(key: string, value: unknown) {
   } catch {}
 }
 
+function replayTaps(taps: HTMLButtonElement[]) {
+  const [first, ...rest] = taps.slice(-3);
+  if (!first?.isConnected) return;
+  first.click();
+  if (rest.length) requestAnimationFrame(() => replayTaps(rest));
+}
+
 export function CheckinFlow({ token, property, initialLang }: { token: string; property: Property; initialLang: Language }) {
   const draftKey = `rp-draft-${token}`;
   const doneKey = `rp-done-${token}`;
@@ -131,8 +138,13 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
   useEffect(() => {
     const savedDone = loadJson<Done>(doneKey);
     const saved = loadJson<Draft>(draftKey);
+    const early = window as unknown as { __rpTaps?: HTMLButtonElement[]; __rpTapsStop?: () => void };
+    const taps = early.__rpTaps ?? [];
+    early.__rpTapsStop?.();
+    delete early.__rpTaps;
     if (savedDone) setDone(savedDone);
     else if (saved && Array.isArray(saved.adults) && saved.adults.length) setDraft(saved);
+    else replayTaps(taps);
     setHydrated(true);
   }, [draftKey, doneKey]);
 
