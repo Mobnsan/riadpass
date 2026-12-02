@@ -1,4 +1,5 @@
 import { DICTIONARY } from "./ui-dict";
+import { PLURALS } from "./ui-plurals";
 
 export const UI_LANGUAGES = ["fr", "en", "ar"] as const;
 export type UiLang = (typeof UI_LANGUAGES)[number];
@@ -20,8 +21,20 @@ export function uiDir(lang: UiLang): "rtl" | "ltr" {
   return lang === "ar" ? "rtl" : "ltr";
 }
 
+const pluralRules = new Map<UiLang, Intl.PluralRules>();
+
+function pluralForm(lang: UiLang, key: string, n: number): string | undefined {
+  let rules = pluralRules.get(lang);
+  if (!rules) {
+    rules = new Intl.PluralRules(uiLocale(lang));
+    pluralRules.set(lang, rules);
+  }
+  return PLURALS[lang][`${key}#${rules.select(n)}`];
+}
+
 export function translate(lang: UiLang, key: string, vars?: Vars): string {
-  const text = lang === "en" ? key : (DICTIONARY[lang][key] ?? key);
+  const plural = typeof vars?.n === "number" ? pluralForm(lang, key, vars.n) : undefined;
+  const text = plural ?? (lang === "en" ? key : (DICTIONARY[lang][key] ?? key));
   return vars ? text.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match)) : text;
 }
 

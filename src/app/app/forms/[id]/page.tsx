@@ -79,11 +79,11 @@ export default async function GuestPage({ params, searchParams }: { params: Prom
               <div className="card">
                 <h2 className="h2 mb-3.5">{t("Identity")}</h2>
                 <dl className="kv">
-                  <dt>{t("Last name")}</dt><dd>{g.lastName}{tag("lastName")}</dd>
-                  <dt>{t("First names")}</dt><dd>{g.firstNames}{tag("firstNames")}</dd>
+                  <dt>{t("Last name")}</dt><dd><bdi>{g.lastName}</bdi>{tag("lastName")}</dd>
+                  <dt>{t("First names")}</dt><dd><bdi>{g.firstNames}</bdi>{tag("firstNames")}</dd>
                   <dt>{t("Sex")}</dt><dd>{g.sex === "F" ? t("Female") : t("Male")}{tag("sex")}</dd>
                   <dt>{t("Date of birth")}</dt><dd>{formatDate(g.dateOfBirth, locale, { day: "numeric", month: "long", year: "numeric" })}{tag("dateOfBirth")}</dd>
-                  <dt>{t("Place of birth")}</dt><dd>{g.placeOfBirth}</dd>
+                  <dt>{t("Place of birth")}</dt><dd><bdi>{g.placeOfBirth}</bdi></dd>
                   <dt>{t("Nationality")}</dt><dd>{countryName(g.nationality, lang)}{tag("nationality")}</dd>
                   <dt>{t("Document")}</dt><dd>{t(DOC_LABEL[g.documentType])} · <span className="mono" dir="ltr">{g.documentNumber}</span>{tag("documentNumber")}</dd>
                 </dl>
@@ -93,9 +93,9 @@ export default async function GuestPage({ params, searchParams }: { params: Prom
                 <h2 className="h2 mb-3.5">{t("Stay and official questions")}</h2>
                 <dl className="kv">
                   <dt>{t("Stay")}</dt><dd>{formatDate(g.arrivalDate, locale, { weekday: "short", day: "numeric", month: "short" })} → {formatDate(g.departureDate, locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · {nights === 1 ? t("1 night") : t("{n} nights", { n: nights })}</dd>
-                  <dt>{t("Room")}</dt><dd>{g.room || t("Not set")}</dd>
+                  <dt>{t("Room")}</dt><dd>{g.room ? <bdi>{g.room}</bdi> : t("Not set")}</dd>
                   {g.isPrimary && <><dt>{t("Children under 18")}</dt><dd>{g.groupChildren}</dd></>}
-                  <dt>{t("Residence")}</dt><dd>{g.address}, {g.city}, {countryName(g.countryOfResidence, lang)}</dd>
+                  <dt>{t("Residence")}</dt><dd><bdi>{g.address}</bdi>{lang === "ar" ? "، " : ", "}<bdi>{g.city}</bdi>{lang === "ar" ? "، " : ", "}{countryName(g.countryOfResidence, lang)}</dd>
                   <dt>{t("Occupation")}</dt><dd>{en.occupations[g.occupation as keyof typeof en.occupations] ?? g.occupation}</dd>
                   <dt>{t("Purpose of stay")}</dt><dd>{en.purposes[g.purpose as keyof typeof en.purposes] ?? g.purpose}</dd>
                   <dt>{t("Booked")}</dt><dd>{en.organisations[g.organisation as keyof typeof en.organisations] ?? g.organisation}</dd>

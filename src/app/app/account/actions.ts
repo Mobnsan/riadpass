@@ -21,6 +21,6 @@ export async function setLanguageAction(form: FormData) {
 
 export async function signOutOthersAction() {
   const user = await requireUser();
-  const count = await signOutOtherDevices(user.userId);
+  const count = await signOutOtherDevices(user);
   redirect(`/app/account?devices=${count}`);
 }

@@ -60,6 +60,12 @@ async function guestFlow(browser) {
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   check("scan screen", await visible(page.getByRole("heading", { name: "Scan your ID" })));
   await shot(page, "g4-scan");
+  const covered = await page.evaluate(() => {
+    const buttons = [...document.querySelectorAll(".g-foot button, .g-foot label")].map((b) => b.getBoundingClientRect()).filter((r) => r.height);
+    const text = [...document.querySelectorAll(".g-body p, [data-testid=scan-privacy]")].map((e) => e.getBoundingClientRect()).filter((r) => r.height);
+    return text.some((t) => buttons.some((b) => t.bottom > b.top + 1 && t.top < b.bottom - 1 && t.right > b.left && t.left < b.right));
+  });
+  check("scan buttons don't cover the text above them", !covered);
   await page.getByRole("button", { name: "Type the details instead" }).click();
 
   await page.getByRole("button", { name: "Continue", exact: true }).click();
@@ -635,9 +641,8 @@ async function staySignedIn(browser) {
   check("account page counts other signed-in devices", await visible(page.getByText(/also signed in on \d+ other device/)));
   await page.getByRole("button", { name: "Sign out everywhere else" }).click();
   check("other devices can be signed out", await visible(page.getByText(/Signed out \d+ other device/)));
-  await other.clearCookies({ name: "rp_session" });
   await otherPage.goto(`${BASE}/app`);
-  check("a signed-out device has to log in again", /\/login/.test(otherPage.url()));
+  check("a signed-out device loses access at once, even with a fresh access token", /\/login/.test(otherPage.url()));
   await page.goto(`${BASE}/app`);
   check("this device stays signed in", /\/app/.test(page.url()));
   await other.close();
@@ -648,8 +653,12 @@ async function staySignedIn(browser) {
 
   await page.goto(`${BASE}/login`);
   await page.getByLabel("Email").fill(manager);
-  await page.getByLabel("Password", { exact: true }).fill("riadpass-demo");
+  await page.getByLabel("Password", { exact: true }).fill("wrong-password-1");
   await page.getByLabel(/Keep me signed in/).uncheck();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await page.getByText("Wrong email or password.").waitFor();
+  check("a failed login keeps 'keep me signed in' unticked", !(await page.getByLabel(/Keep me signed in/).isChecked()));
+  await page.getByLabel("Password", { exact: true }).fill("riadpass-demo");
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await page.waitForURL(/\/app/, { waitUntil: "commit" });
   c = await jar();

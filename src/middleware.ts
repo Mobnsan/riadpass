@@ -2,14 +2,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { readSessionToken, REFRESH_COOKIE, refreshCookieOptions, refreshSession, SESSION_COOKIE, sessionCookieOptions } from "@/lib/auth";
 
 function cookieHeader(request: NextRequest, changes: Record<string, string | null>): Headers {
-  const jar = new Map(request.cookies.getAll().map((c) => [c.name, c.value]));
-  for (const [name, value] of Object.entries(changes)) {
-    if (value === null) jar.delete(name);
-    else jar.set(name, value);
-  }
+  const kept = (request.headers.get("cookie") ?? "")
+    .split(";")
+    .map((part) => part.trim())
+    .filter((part) => part && !(part.split("=")[0].trim() in changes));
+  for (const [name, value] of Object.entries(changes)) if (value !== null) kept.push(`${name}=${value}`);
   const headers = new Headers(request.headers);
-  const serialized = Array.from(jar, ([name, value]) => `${name}=${value}`).join("; ");
-  if (serialized) headers.set("cookie", serialized);
+  if (kept.length) headers.set("cookie", kept.join("; "));
   else headers.delete("cookie");
   return headers;
 }

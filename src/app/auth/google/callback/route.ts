@@ -14,9 +14,9 @@ function redirectTo(url: string): NextResponse {
   return response;
 }
 
-async function signedIn(request: NextRequest, origin: string, session: TokenSession, to: string): Promise<NextResponse> {
+async function signedIn(request: NextRequest, origin: string, session: TokenSession, to: string, persistent = true): Promise<NextResponse> {
   const response = redirectTo(`${origin}${to}`);
-  for (const c of await issueSessionCookies(session, { persistent: true, replacing: request.cookies.get(REFRESH_COOKIE)?.value })) response.cookies.set(c.name, c.value, c.options);
+  for (const c of await issueSessionCookies(session, { persistent, replacing: request.cookies.get(REFRESH_COOKIE)?.value })) response.cookies.set(c.name, c.value, c.options);
   return response;
 }
 
@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
   }
 
   const existing = await signInWithGoogle(identity);
-  if (existing) return signedIn(request, origin, existing, "/app");
+  if (existing) return signedIn(request, origin, existing, "/app", flow.remember);
   if (flow.mode === "login") return fail("no_account", "/signup");
 
   const created = await signUpWithGoogle(identity);

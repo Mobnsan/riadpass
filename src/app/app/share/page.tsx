@@ -90,9 +90,9 @@ export default async function SharePage() {
                   <span className="text-xs muted">FR · EN · ES · العربية · {t("no app needed")}</span>
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Link href="/app/share/poster" className="btn btn-p flex-1" target="_blank"><Icon name="print" className="ico-s" />{t("Print poster")}</Link>
-                <CopyButton text={qrUrl} label={t("Copy URL")} />
+                <CopyButton text={qrUrl} label={t("Copy URL")} className="flex-1" />
               </div>
               <Link href={`/c/${links.qr.token}`} className="btn btn-soft"><Icon name="tablet" className="ico-s" />{t("Check in a guest on this device")}</Link>
               <p className="text-xs muted">

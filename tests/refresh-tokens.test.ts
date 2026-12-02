@@ -52,12 +52,41 @@ describe("refresh tokens", () => {
     expect(again.rotated).toBe(true);
   });
 
-  it("accept a just-used token once more without rotating, for parallel requests", async () => {
+  it("give a just-used token a working successor too, for parallel or lost responses", async () => {
     const first = token();
+    const lost = token();
+    const retry = token();
     await issue(first);
-    await rotate(first, token());
-    const [late] = await rotate(first, token());
-    expect(late).toMatchObject({ user_id: user, rotated: false });
+    await rotate(first, lost);
+    const [late] = await rotate(first, retry);
+    expect(late).toMatchObject({ user_id: user, rotated: true });
+    expect((await rotate(retry, token()))[0]?.rotated).toBe(true);
+  });
+
+  it("still detect a stolen token hours after it was replaced", async () => {
+    const first = token();
+    const second = token();
+    await issue(first);
+    await rotate(first, second);
+    await one(owner, "update refresh_tokens set used_at = now() - interval '6 hours', created_at = now() - interval '6 hours' where token_hash = $1", [first]);
+    let next = second;
+    for (let i = 0; i < 3; i++) {
+      const fresh = token();
+      await rotate(next, fresh);
+      next = fresh;
+    }
+    expect(await rotate(first, token())).toEqual([]);
+    expect(await rotate(next, token())).toEqual([]);
+  });
+
+  it("remember whether the login should outlive the browser", async () => {
+    const kept = token();
+    const browser = token();
+    await issue(kept, 3600, true);
+    await issue(browser, 3600, false);
+    const [a] = await one<{ p: boolean }>(app, "select refresh_family_persistent($1) as p", [kept]);
+    const [b] = await one<{ p: boolean }>(app, "select refresh_family_persistent($1) as p", [browser]);
+    expect([a.p, b.p]).toEqual([true, false]);
   });
 
   it("treat an old reused token as stolen and cancel the whole family", async () => {
@@ -89,20 +118,28 @@ describe("refresh tokens", () => {
     const phone = token();
     const laptop = token();
     await Promise.all([issue(mine), issue(phone), issue(laptop)]);
-    const [{ n: others }] = await one<{ n: number }>(app, "select user_signed_in_devices($1) - 1 as n", [user]);
+    const [{ n: others }] = await one<{ n: number }>(app, "select user_signed_in_devices($1, $2) as n", [user, mine]);
     expect(others).toBeGreaterThanOrEqual(2);
+    const [{ v: before }] = await one<{ v: number }>(app, "select user_session_version($1) as v", [user]);
     const [{ gone }] = await one<{ gone: number }>(app, "select revoke_user_refresh_tokens($1, $2) as gone", [user, mine]);
     expect(gone).toBeGreaterThanOrEqual(2);
     expect(await rotate(phone, token())).toEqual([]);
     expect(await rotate(laptop, token())).toEqual([]);
     expect((await rotate(mine, token()))[0]?.rotated).toBe(true);
+    const [{ v: after }] = await one<{ v: number }>(app, "select user_session_version($1) as v", [user]);
+    expect(after).toBeGreaterThan(before);
+    const [{ n: left }] = await one<{ n: number }>(app, "select user_signed_in_devices($1, $2) as n", [user, mine]);
+    expect(left).toBe(0);
   });
 
   it("are all cancelled when the password changes", async () => {
     const first = token();
     await issue(first);
+    const [{ v: before }] = await one<{ v: number }>(app, "select session_version as v from staff_context($1, null)", [user]);
     await one(owner, "update users set password_hash = 'changed' where id = $1", [user]);
     expect(await rotate(first, token())).toEqual([]);
+    const [{ v: after }] = await one<{ v: number }>(app, "select session_version as v from staff_context($1, null)", [user]);
+    expect(after).toBe(before + 1);
   });
 
   it("follow the property the user switched to", async () => {

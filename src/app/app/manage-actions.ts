@@ -14,7 +14,7 @@ import {
   setMemberAccess,
   updatePropertySettings,
 } from "@/lib/accounts";
-import { changePassword, checkPassword, loadUserContext, requireManager, requireStaff, startSession, updateSession } from "@/lib/auth";
+import { changePassword, checkPassword, currentLoginIsPersistent, loadUserContext, requireManager, requireStaff, startSession, updateSession } from "@/lib/auth";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-rules";
 import { LANGUAGES } from "@/lib/domain";
 import { deletePhoto, movePhoto, setCoverPhoto } from "@/lib/photos";
@@ -180,8 +180,9 @@ export async function changePasswordAction(_prev: FormState, form: FormData): Pr
   }
   if (confirm !== next) fields.confirm = t("The two passwords are different");
   if (Object.keys(fields).length) return { fields };
+  const persistent = await currentLoginIsPersistent();
   await changePassword(session, next);
-  await startSession({ userId: session.userId, orgId: session.orgId, propertyId: session.propertyId, role: session.role, name: session.name });
+  await startSession({ userId: session.userId, orgId: session.orgId, propertyId: session.propertyId, role: session.role, name: session.name }, { persistent });
   revalidatePath("/app", "layout");
   redirect(session.mustChangePassword ? "/app" : "/app/account?password=changed");
 }

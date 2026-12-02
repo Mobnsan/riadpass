@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     if (!user) return NextResponse.redirect(`${origin}/login`);
     if (user.role !== "manager" || !user.orgId) return NextResponse.redirect(`${origin}/app/account?google=managers_only`);
   }
-  const { url, flow } = await startGoogleFlow(config.clientId, `${origin}/auth/google/callback`, mode);
+  const { url, flow } = await startGoogleFlow(config.clientId, `${origin}/auth/google/callback`, mode, request.nextUrl.searchParams.get("remember") !== "0");
   const response = NextResponse.redirect(url);
   response.headers.set("cache-control", "no-store");
   response.cookies.set(FLOW_COOKIE, await sealFlow(flow, secret()), flowCookieOptions());

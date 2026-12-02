@@ -11,7 +11,7 @@ export { MIN_PASSWORD_LENGTH } from "./auth-rules";
 
 export type Role = "receptionist" | "manager";
 
-export type TokenSession = { userId: string; orgId: string | null; propertyId: string | null; role: Role; name: string };
+export type TokenSession = { userId: string; orgId: string | null; propertyId: string | null; role: Role; name: string; version?: number };
 
 export type StaffSession = {
   userId: string;
@@ -44,6 +44,7 @@ export type UserContext = {
   propertyCount: number;
   platformAdmin: boolean;
   uiLang: UiLang;
+  sessionVersion: number;
 };
 
 export const SESSION_COOKIE = "rp_session";
@@ -69,7 +70,8 @@ export function platformAdminEmails(): string[] {
 }
 
 export async function createSessionToken(session: TokenSession): Promise<string> {
-  return new SignJWT({ oid: session.orgId, pid: session.propertyId, role: session.role, name: session.name })
+  const [row] = await query((sql) => sql<{ v: number | null }[]>`select user_session_version(${session.userId}) as v`);
+  return new SignJWT({ oid: session.orgId, pid: session.propertyId, role: session.role, name: session.name, sv: row?.v ?? 0 })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(session.userId)
     .setIssuedAt()
@@ -89,6 +91,7 @@ export async function readSessionToken(token: string | undefined): Promise<Token
       propertyId: typeof payload.pid === "string" ? payload.pid : null,
       role: payload.role,
       name: String(payload.name ?? ""),
+      version: typeof payload.sv === "number" ? payload.sv : 0,
     };
   } catch {
     return null;
@@ -114,6 +117,7 @@ type ContextRow = {
   property_id: string | null;
   property_count: number;
   ui_language: string;
+  session_version: number;
 };
 
 export const loadUserContext = cache(async (userId: string, propertyId: string | null): Promise<UserContext | null> => {
@@ -134,19 +138,22 @@ export const loadUserContext = cache(async (userId: string, propertyId: string |
     propertyCount: row.property_count,
     platformAdmin: row.email_verified && platformAdminEmails().includes(row.email.toLowerCase()),
     uiLang: isUiLang(row.ui_language) ? row.ui_language : DEFAULT_UI_LANG,
+    sessionVersion: row.session_version ?? 0,
   };
 });
 
 export const currentUser = cache(async (): Promise<UserContext | null> => {
   const token = await getSession();
   if (!token) return null;
-  return loadUserContext(token.userId, token.propertyId);
+  const user = await loadUserContext(token.userId, token.propertyId);
+  if (!user || (token.version ?? 0) !== user.sessionVersion) return null;
+  return user;
 });
 
 export async function requireUser(): Promise<UserContext> {
   const user = await currentUser();
-  if (!user) redirect("/auth/logout");
-  return user;
+  if (user) return user;
+  redirect((await getSession()) ? "/auth/logout" : "/login");
 }
 
 export function staffFromUser(user: UserContext | null): StaffSession | null {
@@ -322,16 +329,28 @@ export async function endSession(): Promise<void> {
   store.delete(REFRESH_COOKIE);
 }
 
-export async function signOutOtherDevices(userId: string): Promise<number> {
+export async function signOutOtherDevices(user: UserContext): Promise<number> {
   const store = await cookies();
-  const refresh = store.get(REFRESH_COOKIE)?.value ?? "";
-  const [row] = await query(async (sql) => sql<{ n: number }[]>`select revoke_user_refresh_tokens(${userId}, ${await hashToken(refresh)}) as n`);
+  const hash = await hashToken(store.get(REFRESH_COOKIE)?.value ?? "");
+  const [row] = await query((sql) => sql<{ n: number }[]>`select revoke_user_refresh_tokens(${user.userId}, ${hash}) as n`);
+  store.set(SESSION_COOKIE, await createSessionToken({ userId: user.userId, orgId: user.orgId, propertyId: user.propertyId, role: user.role, name: user.name }), sessionCookieOptions());
   return row.n;
 }
 
 export async function otherSignedInDevices(userId: string): Promise<number> {
-  const [row] = await query((sql) => sql<{ n: number }[]>`select user_signed_in_devices(${userId}) as n`);
-  return Math.max(0, row.n - 1);
+  const store = await cookies();
+  const hash = await hashToken(store.get(REFRESH_COOKIE)?.value ?? "");
+  const [row] = await query((sql) => sql<{ n: number }[]>`select user_signed_in_devices(${userId}, ${hash}) as n`);
+  return row.n;
+}
+
+export async function currentLoginIsPersistent(): Promise<boolean> {
+  const store = await cookies();
+  const refresh = store.get(REFRESH_COOKIE)?.value;
+  if (!refresh) return true;
+  const hash = await hashToken(refresh);
+  const [row] = await query((sql) => sql<{ p: boolean | null }[]>`select refresh_family_persistent(${hash}) as p`);
+  return row.p ?? true;
 }
 
 export async function signInWithGoogle(identity: GoogleIdentity): Promise<TokenSession | null> {

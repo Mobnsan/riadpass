@@ -577,7 +577,7 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
         <div className="g-body items-center text-center">
           <h1 className="title">{draft.current === 0 ? t.scan.title : t.scan.titleFor(draft.current + 1)}</h1>
           <p className="max-w-[340px] text-[14px] text-[#DADBD4]">{t.scan.guide}</p>
-          <div className="relative w-full max-w-[400px] overflow-hidden rounded-[22px]" style={{ aspectRatio: "1.42", background: "linear-gradient(135deg,#2C3B6B,#1E2A52)" }}>
+          <div className="scan-frame relative w-full max-w-[400px] overflow-hidden rounded-[22px]" style={{ background: "linear-gradient(135deg,#2C3B6B,#1E2A52)" }}>
             {camera.state !== "unavailable" && (
               <video
                 ref={camera.videoRef}
@@ -615,7 +615,7 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
             </span>
           </div>
         </div>
-        <div className="g-foot items-center" style={{ background: "linear-gradient(180deg, rgba(18,19,16,0) 0%, #121310 18%)" }}>
+        <div className="g-foot g-foot-flow items-center">
           <input ref={fileRef} type="file" accept="image/*" capture="environment" className="sr-only" onChange={onFile} tabIndex={-1} aria-hidden="true" />
           <input ref={galleryRef} type="file" accept="image/*" className="sr-only" onChange={onFile} data-testid="scan-input" tabIndex={-1} aria-hidden="true" />
           {camera.state === "unavailable" ? (

@@ -11,7 +11,7 @@ export const FLOW_COOKIE = "rp_google";
 
 export type GoogleConfig = { clientId: string; clientSecret: string };
 export type FlowMode = "login" | "link" | "signup" | "reset";
-export type GoogleFlow = { state: string; nonce: string; verifier: string; mode: FlowMode };
+export type GoogleFlow = { state: string; nonce: string; verifier: string; mode: FlowMode; remember: boolean };
 export type GoogleIdentity = { sub: string; email: string; name: string };
 
 export function googleConfig(): GoogleConfig | null {
@@ -35,8 +35,8 @@ export async function codeChallenge(verifier: string): Promise<string> {
   return base64url(new Uint8Array(digest));
 }
 
-export async function startGoogleFlow(clientId: string, redirectUri: string, mode: FlowMode): Promise<{ url: string; flow: GoogleFlow }> {
-  const flow: GoogleFlow = { state: randomToken(), nonce: randomToken(), verifier: randomToken(), mode };
+export async function startGoogleFlow(clientId: string, redirectUri: string, mode: FlowMode, remember = true): Promise<{ url: string; flow: GoogleFlow }> {
+  const flow: GoogleFlow = { state: randomToken(), nonce: randomToken(), verifier: randomToken(), mode, remember };
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri,
@@ -59,10 +59,10 @@ export async function openFlow(token: string | undefined, key: Uint8Array): Prom
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, key, { algorithms: ["HS256"] });
-    const { state, nonce, verifier, mode } = payload;
+    const { state, nonce, verifier, mode, remember } = payload;
     if (typeof state !== "string" || typeof nonce !== "string" || typeof verifier !== "string") return null;
     if (mode !== "login" && mode !== "link" && mode !== "signup" && mode !== "reset") return null;
-    return { state, nonce, verifier, mode };
+    return { state, nonce, verifier, mode, remember: remember !== false };
   } catch {
     return null;
   }

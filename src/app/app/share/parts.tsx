@@ -5,7 +5,7 @@ import { Icon } from "@/components/icons";
 import { useUiLang } from "@/components/ui-lang-provider";
 import { type ActionState, createLinkAction, regenerateQrAction } from "../actions";
 
-export function CopyButton({ text, label, small = false }: { text: string; label?: string; small?: boolean }) {
+export function CopyButton({ text, label, small = false, className = "" }: { text: string; label?: string; small?: boolean; className?: string }) {
   const { t } = useUiLang();
   const [copied, setCopied] = useState(false);
   async function copy() {
@@ -23,7 +23,7 @@ export function CopyButton({ text, label, small = false }: { text: string; label
     window.setTimeout(() => setCopied(false), 2000);
   }
   return (
-    <button type="button" className={`btn ${small ? "btn-sm" : ""}`} onClick={copy} aria-live="polite">
+    <button type="button" className={`btn ${small ? "btn-sm" : ""} ${className}`} onClick={copy} aria-live="polite">
       <Icon name={copied ? "check" : "copy"} className="ico-s" />
       {copied ? t("Copied") : (label ?? t("Copy"))}
     </button>

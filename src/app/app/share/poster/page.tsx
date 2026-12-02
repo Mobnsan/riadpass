@@ -69,7 +69,7 @@ export default async function PosterPage({ searchParams }: { searchParams: Promi
         </p>
       )}
 
-      <article className={`poster poster-${style}`} aria-label={`Check-in poster for ${property.name}`}>
+      <article dir="ltr" className={`poster poster-${style}`} aria-label={`Check-in poster for ${property.name}`}>
         {style === "photo" && (
           <div className="poster-photo">
             <img src={property.coverImage} alt="" />

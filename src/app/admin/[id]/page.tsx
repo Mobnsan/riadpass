@@ -71,8 +71,8 @@ export default async function AdminOrganizationPage({ params }: { params: Promis
           </section>
           <section className="card flex flex-col gap-2 text-[13px]">
             <h2 className="h2">Activity</h2>
-            <span>{org.forms30d} guest forms in the last 30 days</span>
-            <span>{org.staff} people · {org.properties} properties</span>
+            <span>{org.forms30d} {org.forms30d === 1 ? "guest form" : "guest forms"} in the last 30 days</span>
+            <span>{org.staff} {org.staff === 1 ? "person" : "people"} · {org.properties} {org.properties === 1 ? "property" : "properties"}</span>
           </section>
         </div>
       </div>

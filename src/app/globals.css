@@ -315,6 +315,12 @@ a {
   border-color: var(--danger-line);
   background: #fff;
 }
+.card .input:not(.scan):not(.err) {
+  background-color: var(--fill);
+}
+.card .input.err {
+  background-color: #fff;
+}
 .input-sm {
   min-height: 40px;
   border-radius: 12px;
@@ -760,6 +766,21 @@ textarea.input {
   position: sticky;
   bottom: 0;
   background: linear-gradient(180deg, rgba(247, 246, 242, 0) 0%, var(--paper) 22%);
+}
+.g-foot-flow {
+  position: static;
+  background: none;
+  padding-top: 4px;
+}
+.scan-frame {
+  aspect-ratio: 1.42;
+  flex: none;
+}
+@media (max-height: 700px) {
+  .scan-frame {
+    aspect-ratio: auto;
+    height: 26dvh;
+  }
 }
 .cover {
   position: relative;
