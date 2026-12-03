@@ -55,6 +55,21 @@ export function EmailSuggestion({ suggestion, warned, label }: { suggestion?: st
             const input = e.currentTarget.form?.elements.namedItem("email");
             if (input instanceof HTMLInputElement) {
               input.value = suggestion;
+              const note = input.closest(".field")?.querySelector(".err-msg");
+              const hidden = note instanceof HTMLElement ? note : null;
+              const invalid = input.getAttribute("aria-invalid");
+              input.classList.remove("err");
+              input.removeAttribute("aria-invalid");
+              if (hidden) hidden.style.display = "none";
+              input.form?.addEventListener(
+                "submit",
+                () => {
+                  input.classList.add("err");
+                  if (invalid !== null) input.setAttribute("aria-invalid", invalid);
+                  if (hidden) hidden.style.display = "";
+                },
+                { once: true },
+              );
               input.focus();
             }
             e.currentTarget.hidden = true;

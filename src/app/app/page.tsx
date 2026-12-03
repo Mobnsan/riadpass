@@ -50,7 +50,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <header className="top">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[13rem] flex-1">
           <div className="text-[13px] muted">{formatDate(overview.today, locale, { weekday: "long", day: "numeric", month: "long" })}</div>
           <h1 className="h1">{greeting(t)}, {firstName}</h1>
         </div>

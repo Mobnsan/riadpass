@@ -15,8 +15,13 @@ export type MrzResult = {
 
 const LINE_LENGTHS = [44, 36, 30];
 
-function cleanFillerNoise(line: string): string {
-  return line.replace(/<[<LKC]{3,}$/, (tail) => "<".repeat(tail.length));
+function cleanFillerNoise(line: string, namesStart: number): string {
+  const tidy = line.replace(/<[<LKC]{3,}$/, (tail) => "<".repeat(tail.length));
+  const names = tidy.slice(namesStart);
+  const split = names.indexOf("<<");
+  const end = split < 0 ? -1 : names.indexOf("<<", split + 2);
+  if (end < 0) return tidy;
+  return (tidy.slice(0, namesStart) + names.slice(0, end)).padEnd(line.length, "<");
 }
 
 export function extractMrzLines(rawText: string): string[] | null {
@@ -32,7 +37,7 @@ export function extractMrzLines(rawText: string): string[] | null {
     if (fitting.length >= count) {
       const lines = fitting.slice(-count).map((line) => line.slice(0, length).padEnd(length, "<"));
       const nameLine = length === 30 ? 2 : 0;
-      lines[nameLine] = cleanFillerNoise(lines[nameLine]);
+      lines[nameLine] = cleanFillerNoise(lines[nameLine], length === 30 ? 0 : 5);
       return lines;
     }
   }

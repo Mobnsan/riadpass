@@ -8,6 +8,9 @@ import {
   DOCUMENT_TYPES,
   type DocumentType,
   isAdultOn,
+  isRealDate,
+  MAX_STAY_NIGHTS,
+  nightsBetweenIso,
   type Language,
   OCCUPATIONS,
   ORGANISATIONS,
@@ -239,11 +242,19 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
     go("scanRead", { lastScanCount: scanned.length });
   }
 
+  function showErrors(e: Record<string, string>) {
+    setErrors(e);
+    if (!Object.keys(e).length) return;
+    requestAnimationFrame(() => topRef.current?.querySelector(".err-msg")?.scrollIntoView({ block: "center", behavior: "smooth" }));
+  }
+
   function validateStay(): boolean {
     const e: Record<string, string> = {};
     if (!draft.arrivalDate) e.arrivalDate = t.common.required;
-    if (!draft.departureDate || draft.departureDate < draft.arrivalDate) e.departureDate = t.stay.departureError;
-    setErrors(e);
+    else if (!isRealDate(draft.arrivalDate) || draft.arrivalDate < addDays(todayIso(), -3) || draft.arrivalDate > addDays(todayIso(), 366)) e.arrivalDate = t.stay.arrivalError;
+    if (!draft.departureDate || !isRealDate(draft.departureDate) || draft.departureDate < draft.arrivalDate) e.departureDate = t.stay.departureError;
+    else if (draft.arrivalDate && nightsBetweenIso(draft.arrivalDate, draft.departureDate) > MAX_STAY_NIGHTS) e.departureDate = t.stay.stayTooLong;
+    showErrors(e);
     return Object.keys(e).length === 0;
   }
 
@@ -252,8 +263,10 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
     const req = ["lastName", "firstNames", "sex", "dateOfBirth", "placeOfBirth", "nationality", "documentType", "documentNumber"] as const;
     for (const f of req) if (!String(adult[f]).trim()) e[f] = t.common.required;
     if (adult.documentNumber && !/^[A-Za-z0-9-]{4,20}$/.test(adult.documentNumber.trim())) e.documentNumber = t.errors.invalid;
+    if (adult.dateOfBirth && !e.dateOfBirth && (!isRealDate(adult.dateOfBirth) || adult.dateOfBirth < "1900-01-01" || adult.dateOfBirth > todayIso())) e.dateOfBirth = t.errors.invalid;
     if (adult.dateOfBirth && !e.dateOfBirth && !isAdultOn(adult.dateOfBirth, draft.arrivalDate)) e.dateOfBirth = t.review.underage;
-    setErrors(e);
+    for (const f of ["lastName", "firstNames", "placeOfBirth"] as const) if (!e[f] && !/\p{L}/u.test(adult[f])) e[f] = t.errors.invalid;
+    showErrors(e);
     return Object.keys(e).length === 0;
   }
 
@@ -264,7 +277,7 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
       if (!draft.purpose) e.purpose = t.common.required;
       if (!draft.organisation) e.organisation = t.common.required;
     }
-    setErrors(e);
+    showErrors(e);
     return Object.keys(e).length === 0;
   }
 
@@ -377,7 +390,7 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
     const e: Record<string, string> = {};
     if (!draft.adults[signIndex].signaturePng) e.signature = t.sign.needSignature;
     if (!draft.sworn[signIndex]) e.sworn = t.sign.needSworn;
-    setErrors(e);
+    showErrors(e);
     if (Object.keys(e).length) return;
     const next = draft.adults.findIndex((a, i) => i > signIndex && (!a.signaturePng || !draft.sworn[i]));
     if (next > 0) {
@@ -452,7 +465,7 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
   } else if (draft.step === "language") {
     screen = (
       <>
-        <div className="cover" style={{ height: "min(56dvh, 460px)", minHeight: 300 }}>
+        <div className="cover" style={{ height: "min(46dvh, 460px)", minHeight: 240 }}>
           {property.photos.length > 1 ? (
             <div className="gallery" data-testid="guest-gallery">
               {property.photos.map((src, i) => <img key={src} src={src} alt="" loading={i === 0 ? "eager" : "lazy"} />)}
@@ -477,7 +490,11 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
           <div className="g-body pt-6">
             <div>
               <h1 className="h2 text-[18px]">{t.language.choose}</h1>
-              <p className="text-[13px] muted">Choisissez votre langue · اختر لغتك</p>
+              <p className="text-[13px] muted">
+                {languages.filter((l) => l !== lang).map((l, i) => (
+                  <span key={l}>{i > 0 && " · "}<bdi lang={l}>{DICTIONARIES[l].language.choose}</bdi></span>
+                ))}
+              </p>
             </div>
             <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={t.language.choose}>
               {languages.map((l) => (
@@ -716,7 +733,7 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
             <h1 className="title">{draft.current === 0 ? t.review.title : t.review.titleFor(draft.current + 1)}</h1>
             {adult.scannedFields.length > 0 && <p className="text-[13px] muted">{t.review.sub}</p>}
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="flex flex-col gap-2.5">
             <div className="field"><label className="field"><span className="label">{t.review.lastName}</span>
               <input className={cls("lastName")} value={adult.lastName} autoComplete="family-name" onChange={(e) => editField("lastName", e.target.value)} /></label>{err("lastName")}</div>
             <div className="field"><label className="field"><span className="label">{t.review.firstNames}</span>

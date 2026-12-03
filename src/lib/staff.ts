@@ -248,12 +248,24 @@ export type GuestEdit = {
 };
 
 export async function updateGuest(session: StaffSession, id: string, e: GuestEdit) {
+  const lastName = e.lastName.toUpperCase();
+  const documentNumber = e.documentNumber.toUpperCase();
   return withProperty(session.propertyId, async (tx) => {
     const rows = await tx`
       update guests set
-        last_name = ${e.lastName.toUpperCase()}, first_names = ${e.firstNames}, sex = ${e.sex}, date_of_birth = ${e.dateOfBirth},
+        scanned_fields = array(
+          select f from unnest(scanned_fields) f
+          where (f <> 'lastName' or last_name = ${lastName})
+            and (f <> 'firstNames' or first_names = ${e.firstNames})
+            and (f <> 'sex' or sex = ${e.sex})
+            and (f <> 'dateOfBirth' or date_of_birth = ${e.dateOfBirth}::date)
+            and (f <> 'nationality' or nationality = ${e.nationality})
+            and (f <> 'documentType' or document_type = ${e.documentType})
+            and (f <> 'documentNumber' or document_number = ${documentNumber})
+        ),
+        last_name = ${lastName}, first_names = ${e.firstNames}, sex = ${e.sex}, date_of_birth = ${e.dateOfBirth},
         place_of_birth = ${e.placeOfBirth}, nationality = ${e.nationality}, country_of_residence = ${e.countryOfResidence},
-        address = ${e.address}, city = ${e.city}, document_type = ${e.documentType}, document_number = ${e.documentNumber.toUpperCase()},
+        address = ${e.address}, city = ${e.city}, document_type = ${e.documentType}, document_number = ${documentNumber},
         arrival_date = ${e.arrivalDate}, departure_date = ${e.departureDate}, room = ${e.room}, updated_at = now()
       where id = ${id} and status <> 'declared' returning id`;
     if (rows.length) await audit(tx, session, "form_edited", "guest", id);

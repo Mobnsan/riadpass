@@ -18,10 +18,12 @@ const adult = {
   signaturePng: "data:image/png;base64,iVBORw0KGgo=",
 };
 
+const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+
 const submission = {
   language: "en",
-  arrivalDate: "2026-12-05",
-  departureDate: "2026-12-08",
+  arrivalDate: inDays(2),
+  departureDate: inDays(5),
   childrenUnder18: 1,
   purpose: "holiday",
   organisation: "direct",
@@ -30,13 +32,44 @@ const submission = {
 };
 
 describe("submissionSchema", () => {
+  const withAdult = (patch: Partial<typeof adult>) => ({ ...submission, adults: [{ ...adult, ...patch }] });
+  const ok = (value: unknown) => submissionSchema.safeParse(value).success;
+
+  it("rejects dates that don't exist instead of moving them", () => {
+    expect(ok({ ...submission, arrivalDate: "2027-02-31", departureDate: "2027-03-05" })).toBe(false);
+    expect(ok(withAdult({ dateOfBirth: "1990-02-30" }))).toBe(false);
+    expect(ok(withAdult({ dateOfBirth: "1992-02-29" }))).toBe(true);
+  });
+
+  it("rejects a child signing as the adult", () => {
+    expect(ok(withAdult({ dateOfBirth: inDays(-3650) }))).toBe(false);
+  });
+
+  it("rejects impossible birth years and arrivals far from today", () => {
+    expect(ok(withAdult({ dateOfBirth: "0001-01-01" }))).toBe(false);
+    expect(ok({ ...submission, arrivalDate: "1999-01-01", departureDate: "1999-01-02" })).toBe(false);
+    expect(ok({ ...submission, arrivalDate: "2999-01-01", departureDate: "2999-01-02" })).toBe(false);
+    expect(ok({ ...submission, arrivalDate: inDays(-2), departureDate: inDays(1) })).toBe(true);
+  });
+
+  it("rejects stays longer than a year", () => {
+    expect(ok({ ...submission, departureDate: inDays(2 + 366) })).toBe(false);
+  });
+
+  it("rejects names with no letters", () => {
+    expect(ok(withAdult({ lastName: "\u200b\u200b" }))).toBe(false);
+    expect(ok(withAdult({ lastName: "123" }))).toBe(false);
+    expect(ok(withAdult({ lastName: "بنعلي" }))).toBe(true);
+    expect(ok(withAdult({ lastName: "O'Brien-Núñez" }))).toBe(true);
+  });
+
   it("accepts a complete form and upper-cases the document number", () => {
     const parsed = submissionSchema.parse(submission);
     expect(parsed.adults[0].documentNumber).toBe("21AB34567");
   });
 
   it("rejects a departure before arrival", () => {
-    expect(submissionSchema.safeParse({ ...submission, departureDate: "2026-12-01" }).success).toBe(false);
+    expect(submissionSchema.safeParse({ ...submission, departureDate: inDays(1) }).success).toBe(false);
   });
 
   it("requires the sworn statement", () => {

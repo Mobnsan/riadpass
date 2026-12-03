@@ -6,7 +6,7 @@ import { z } from "zod";
 import { requireStaff } from "@/lib/auth";
 import { translator } from "@/lib/ui-lang";
 import { COUNTRY_CODES } from "@/lib/countries";
-import { DOCUMENT_TYPES } from "@/lib/domain";
+import { DOCUMENT_TYPES, isAdultOn, isRealDate, MAX_STAY_NIGHTS, nightsBetweenIso } from "@/lib/domain";
 import {
   confirmGuest,
   createPersonalLink,
@@ -71,15 +71,16 @@ const FIELD_LABELS: Record<string, string> = {
   room: "Room",
 };
 
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const date = z.string().refine(isRealDate);
+const name = (max: number) => z.string().trim().min(1).max(max).refine((v) => /\p{L}/u.test(v));
 const editSchema = z
   .object({
     id: uuid,
-    lastName: z.string().trim().min(1).max(80),
-    firstNames: z.string().trim().min(1).max(120),
+    lastName: name(80),
+    firstNames: name(120),
     sex: z.enum(["F", "M"]),
-    dateOfBirth: date,
-    placeOfBirth: z.string().trim().min(1).max(120),
+    dateOfBirth: date.refine((v) => v >= "1900-01-01"),
+    placeOfBirth: name(120),
     nationality: z.string().refine((v) => COUNTRY_CODES.includes(v)),
     countryOfResidence: z.string().refine((v) => COUNTRY_CODES.includes(v)),
     address: z.string().trim().min(1).max(200),
@@ -90,7 +91,8 @@ const editSchema = z
     departureDate: date,
     room: z.string().trim().max(40),
   })
-  .refine((v) => v.departureDate >= v.arrivalDate, { path: ["departureDate"] });
+  .refine((v) => v.departureDate >= v.arrivalDate && nightsBetweenIso(v.arrivalDate, v.departureDate) <= MAX_STAY_NIGHTS, { path: ["departureDate"] })
+  .refine((v) => isAdultOn(v.dateOfBirth, v.arrivalDate), { path: ["dateOfBirth"] });
 
 export async function editAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStaff();

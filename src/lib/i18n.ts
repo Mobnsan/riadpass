@@ -38,6 +38,8 @@ const en = {
     adults: "Adults",
     adultsHint: "18 and over · each fills a form",
     departureError: "Departure must be after arrival",
+    arrivalError: "Check the arrival date",
+    stayTooLong: "A stay can be at most one year",
   },
   scan: {
     title: "Scan your ID",
@@ -215,6 +217,8 @@ const fr: Dict = {
     adults: "Adultes",
     adultsHint: "18 ans et plus · une fiche chacun",
     departureError: "Le départ doit être après l'arrivée",
+    arrivalError: "Vérifiez la date d’arrivée",
+    stayTooLong: "Un séjour ne peut pas dépasser un an",
   },
   scan: {
     title: "Scannez votre pièce d'identité",
@@ -390,6 +394,8 @@ const es: Dict = {
     adults: "Adultos",
     adultsHint: "18 años o más · una ficha cada uno",
     departureError: "La salida debe ser posterior a la llegada",
+    arrivalError: "Compruebe la fecha de llegada",
+    stayTooLong: "Una estancia puede durar como máximo un año",
   },
   scan: {
     title: "Escanee su documento",
@@ -565,6 +571,8 @@ const ar: Dict = {
     adults: "البالغون",
     adultsHint: "18 سنة فما فوق · لكل واحد بطاقته",
     departureError: "يجب أن تكون المغادرة بعد الوصول",
+    arrivalError: "تحقق من تاريخ الوصول",
+    stayTooLong: "لا يمكن أن تتجاوز الإقامة سنة واحدة",
   },
   scan: {
     title: "امسح وثيقة هويتك",

@@ -132,6 +132,11 @@ async function guestFlow(browser) {
 
   await page.getByRole("button", { name: "Next signature" }).click();
   check("signature required", await visible(page.getByText("Please sign in the box")));
+  check("the declaration reminder is on screen, not under the button", await page.evaluate(() => {
+    const note = [...document.querySelectorAll(".err-msg")].find((e) => e.textContent.includes("declaration"));
+    const button = document.querySelector(".g-foot .btn-p");
+    return !!note && !!button && note.getBoundingClientRect().bottom <= button.getBoundingClientRect().top;
+  }));
   await sign(page);
   await page.getByRole("button", { name: /I declare on my honour/ }).click();
   await shot(page, "g9-sign");
@@ -391,6 +396,7 @@ async function accounts(browser) {
   check("sign-up spots a typo in the email", await visible(page.getByText("Did you mean amina@gmail.com?")));
   await page.getByTestId("email-suggestion").click();
   check("one tap fixes the typo", (await page.getByLabel("Email").inputValue()) === "amina@gmail.com");
+  check("the typo warning goes away once fixed", !(await page.getByText("Did you mean").isVisible()));
   await page.getByLabel("Email").fill("amina@no-such-riad-domain-7f3k2.com");
   await page.getByRole("button", { name: "Create account" }).click();
   check("sign-up refuses a domain that can't receive mail", await visible(page.getByText("can't receive mail")));

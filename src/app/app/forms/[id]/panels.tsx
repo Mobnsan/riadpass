@@ -36,7 +36,7 @@ export function ConfirmPanel({ id, documentNumber, room }: { id: string; documen
         <span className="label">{t("Room")}</span>
         <input className="input fill" name="room" defaultValue={room} placeholder={t("e.g. 4 or Safran")} />
       </label>
-      {state.error && <div className="note n-bad" role="alert">{state.error}</div>}
+      {state.error && !pending && <div className="note n-bad" role="alert">{state.error}</div>}
       <button className="btn btn-p btn-lg" disabled={pending}>
         <Icon name="check" />
         {pending ? t("Confirming…") : t("Confirm form")}
@@ -74,7 +74,7 @@ export function RejectPanel({ id }: { id: string }) {
       </div>
       <input type="hidden" name="reason" value={reason} />
       <p className="text-xs" style={{ color: "#7e1d15" }}>{t("Rejected forms never go into the STDN file. The guest is not notified.")}</p>
-      {state.error && <div className="note n-bad" role="alert">{state.error}</div>}
+      {state.error && !pending && <div className="note n-bad" role="alert">{state.error}</div>}
       <div className="flex gap-2">
         <button type="button" className="btn flex-1" onClick={() => setOpen(false)}>{t("Cancel")}</button>
         <button className="btn btn-bad flex-1" disabled={pending}>{pending ? t("Rejecting…") : t("Reject")}</button>
@@ -138,7 +138,7 @@ export function EditForm({ guest: g }: { guest: GuestDetail }) {
         {text("address", "Address")}
         {text("city", "City")}
       </div>
-      {state.error && <div className="note n-bad" role="alert">{state.error}</div>}
+      {state.error && !pending && <div className="note n-bad" role="alert">{state.error}</div>}
       <div className="flex flex-wrap justify-end gap-2.5">
         <Link href={`/app/forms/${g.id}`} className="btn">{t("Cancel")}</Link>
         <button className="btn btn-p" disabled={pending}>{pending ? t("Saving…") : t("Save changes")}</button>

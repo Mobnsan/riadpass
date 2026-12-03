@@ -37,16 +37,34 @@ export const SCANNABLE_FIELDS = [
   "documentNumber",
 ] as const;
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => !Number.isNaN(Date.parse(`${v}T00:00:00Z`)));
+export function isRealDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+const DAY = 86_400_000;
+const shiftDays = (days: number) => new Date(Date.now() + days * DAY).toISOString().slice(0, 10);
+export const ARRIVAL_PAST_DAYS = 30;
+export const ARRIVAL_FUTURE_DAYS = 366;
+export const MAX_STAY_NIGHTS = 365;
+
+export function nightsBetweenIso(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
+}
+
+const isoDate = z.string().refine(isRealDate, "invalid_date");
+const birthDate = isoDate.refine((v) => v >= "1900-01-01", "birth_too_early");
+const nameText = (max: number) => z.string().trim().min(1).max(max).refine((v) => /\p{L}/u.test(v), "no_letters");
 const text = (max: number) => z.string().trim().min(1).max(max);
 const country = z.string().refine((v) => COUNTRY_CODES.includes(v));
 
 export const adultSchema = z.object({
-  lastName: text(80),
-  firstNames: text(120),
+  lastName: nameText(80),
+  firstNames: nameText(120),
   sex: z.enum(["F", "M"]),
-  dateOfBirth: isoDate,
-  placeOfBirth: text(120),
+  dateOfBirth: birthDate,
+  placeOfBirth: nameText(120),
   nationality: country,
   countryOfResidence: country,
   address: text(200),
@@ -61,7 +79,7 @@ export const adultSchema = z.object({
   scannedFields: z.array(z.enum(SCANNABLE_FIELDS)).max(SCANNABLE_FIELDS.length),
   signaturePng: z
     .string()
-    .startsWith("data:image/png;base64,")
+    .startsWith("data:image/png;base64,iVBORw0KGgo")
     .max(400_000),
 });
 export type AdultInput = z.infer<typeof adultSchema>;
@@ -78,7 +96,9 @@ export const submissionSchema = z
     adults: z.array(adultSchema).min(1).max(20),
   })
   .refine((v) => v.departureDate >= v.arrivalDate, { path: ["departureDate"], message: "departure_before_arrival" })
-  .refine((v) => v.adults.every((a) => a.dateOfBirth <= v.arrivalDate), { path: ["adults"], message: "birth_after_arrival" });
+  .refine((v) => nightsBetweenIso(v.arrivalDate, v.departureDate) <= MAX_STAY_NIGHTS, { path: ["departureDate"], message: "stay_too_long" })
+  .refine((v) => v.arrivalDate >= shiftDays(-ARRIVAL_PAST_DAYS) && v.arrivalDate <= shiftDays(ARRIVAL_FUTURE_DAYS), { path: ["arrivalDate"], message: "arrival_out_of_range" })
+  .refine((v) => v.adults.every((a) => isAdultOn(a.dateOfBirth, v.arrivalDate)), { path: ["adults"], message: "adult_under_18" });
 export type SubmissionInput = z.infer<typeof submissionSchema>;
 
 export function isAdultOn(dateOfBirth: string, onDate: string): boolean {

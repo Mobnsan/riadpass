@@ -21,6 +21,25 @@ describe("extractMrzLines", () => {
     expect(extractMrzLines(lines.join("\n"))).toEqual(lines);
   });
 
+  it("ignores a stray letter the scanner reads at the end of the filler", () => {
+    const ocr = "P<GBRMORRISON<<CLAIRE<ELIZABETH<<<<<<<<<<<S\n18FV048210GBR8803148F3109225<<<<<<<<<<<<<<08\n";
+    const result = readMrzFromText(ocr);
+    expect(result?.firstNames).toBe("Claire Elizabeth");
+    expect(result?.lastName).toBe("MORRISON");
+  });
+
+  it("ignores stray letters in the filler of an ID card name line", () => {
+    const lines = ["I<UTOD231458907<<<<<<<<<<<<<<<", "7408122F1204159UTO<<<<<<<<<<<6", "ERIKSSON<<ANNA<MARIA<<<<<<E<<<"];
+    expect(readMrzFromText(lines.join("\n"))?.firstNames).toBe("Anna Maria");
+  });
+
+  it("keeps a name with no given names", () => {
+    const ocr = "P<GBRMADONNA<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<Z\n18FV048210GBR8803148F3109225<<<<<<<<<<<<<<08\n";
+    const result = readMrzFromText(ocr);
+    expect(result?.lastName).toBe("MADONNA");
+    expect(result?.firstNames).toBeUndefined();
+  });
+
   it("turns filler characters misread as L or K back into fillers", () => {
     const noisy = `P<FRADUBOIS<<CLAIRE<MARIE<LLLLLLLLLKLLLLLLLLLL\n21AB345674FRA8803142F3112310<<<<<<<<<<<<<<04`;
     const result = readMrzFromText(noisy);
