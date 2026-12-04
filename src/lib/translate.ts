@@ -12,6 +12,22 @@ const MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
 const CHUNK = 40;
 const memory = new Map<string, Promise<FlatStrings | null>>();
 
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
 function ai(): Ai | null {
   const binding = (env as { AI?: Ai }).AI;
   return binding && typeof binding.run === "function" ? binding : null;
@@ -74,6 +90,7 @@ async function translateChunk(binding: Ai, code: string, scope: TranslationScope
     scope === "guest"
       ? "a mobile web page where hotel and riad guests in Morocco fill in the official police registration form before arrival"
       : "the reception and management dashboard used by riad and hotel staff in Morocco";
+  const started = Date.now();
   const system = [
     `You are a professional translator. Translate user-interface text for ${context}.`,
     `Target language: ${name}${native && native !== name ? ` (${native})` : ""}, ISO code "${code}". Write it in the script normally used for this language.`,
@@ -82,16 +99,17 @@ async function translateChunk(binding: Ai, code: string, scope: TranslationScope
     "Use short, natural, polite wording suitable for buttons and labels.",
   ].join("\n");
   for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt > 0 && Date.now() - started > 25000) break;
     try {
-      const result = await binding.run(MODEL, {
+      const result = await withTimeout(binding.run(MODEL, {
         messages: [
           { role: "system", content: system },
           { role: "user", content: JSON.stringify(payload) },
         ],
-        max_tokens: 4096,
+        max_tokens: 3000,
         temperature: 0.2,
         response_format: { type: "json_object" },
-      });
+      }), 30000);
       const parsed = parseObject(textOf(result));
       if (!parsed) continue;
       const out: FlatStrings = {};
@@ -143,9 +161,6 @@ export function machineTranslation(scope: TranslationScope, code: string, source
   if (cached) return cached;
   const pending = load(scope, code, source).catch(() => null);
   memory.set(key, pending);
-  pending.then((value) => {
-    if (!value) memory.delete(key);
-  });
   setTimeout(() => memory.delete(key), 10 * 60 * 1000);
   return pending;
 }

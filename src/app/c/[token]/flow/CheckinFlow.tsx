@@ -211,7 +211,7 @@ async function fetchStrings(code: string): Promise<FlatStrings | null> {
   const local = cachedStrings(code);
   if (local) return local;
   try {
-    const res = await fetch(`/api/i18n/guest/${code}`);
+    const res = await fetch(`/api/i18n/guest/${code}`, { signal: AbortSignal.timeout(75000) });
     if (!res.ok) return null;
     const body = (await res.json()) as { strings?: FlatStrings };
     if (!body.strings) return null;
