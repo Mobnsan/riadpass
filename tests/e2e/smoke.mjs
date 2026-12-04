@@ -88,6 +88,7 @@ async function guestFlow(browser) {
   check("review shows required errors", (await page.getByText("Required").count()) >= 5);
   const requiredBefore = await page.getByText("Required").count();
   await page.getByLabel("Last name").fill("Testeur");
+  await page.waitForFunction((n) => [...document.querySelectorAll(".err-msg")].filter((e) => e.textContent === "Required").length < n, requiredBefore, { timeout: 3000 }).catch(() => undefined);
   check("error clears once a field is filled", (await page.getByText("Required").count()) === requiredBefore - 1);
   await page.getByLabel("First names").fill("Anne");
   await page.getByLabel("Date of birth").fill("1990-04-12");

@@ -85,7 +85,6 @@ function parseObject(text: string): Record<string, unknown> | null {
 async function translateChunk(binding: Ai, code: string, scope: TranslationScope, entries: [string, string][]): Promise<FlatStrings> {
   const { name, native } = languageInfo(code);
   const ids = entries.map((_, i) => `k${i}`);
-  const payload = Object.fromEntries(entries.map(([, text], i) => [ids[i], text]));
   const context =
     scope === "guest"
       ? "a mobile web page where hotel and riad guests in Morocco fill in the official police registration form before arrival"
@@ -98,31 +97,34 @@ async function translateChunk(binding: Ai, code: string, scope: TranslationScope
     "Keep placeholders such as {0}, {1}, {n} or {name} exactly as they are. Keep brand names like RiadPass, and codes like CNIE, MRZ, STDN, QR, PDF, Law 09-08, unchanged.",
     "Use short, natural, polite wording suitable for buttons and labels.",
   ].join("\n");
-  for (let attempt = 0; attempt < 2; attempt++) {
-    if (attempt > 0 && Date.now() - started > 20000) break;
+  const out: FlatStrings = {};
+  for (let attempt = 0; attempt < MODELS.length; attempt++) {
+    const todo = entries.map((entry, i) => [entry, ids[i]] as const).filter(([[key]]) => !(key in out));
+    if (!todo.length || (attempt > 0 && Date.now() - started > 20000)) break;
     try {
-      const result = await withTimeout(binding.run(MODELS[attempt], {
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: JSON.stringify(payload) },
-        ],
-        max_tokens: 3000,
-        temperature: 0.2,
-        response_format: { type: "json_object" },
-      }), 40000);
+      const result = await withTimeout(
+        binding.run(MODELS[attempt], {
+          messages: [
+            { role: "system", content: system },
+            { role: "user", content: JSON.stringify(Object.fromEntries(todo.map(([[, text], id]) => [id, text]))) },
+          ],
+          max_tokens: 3000,
+          temperature: 0.2,
+          response_format: { type: "json_object" },
+        }),
+        40000,
+      );
       const parsed = parseObject(textOf(result));
       if (!parsed) continue;
-      const out: FlatStrings = {};
-      entries.forEach(([key, text], i) => {
-        const value = parsed[ids[i]];
+      for (const [[key, text], id] of todo) {
+        const value = parsed[id];
         if (typeof value === "string" && value.trim() && placeholders(value) === placeholders(text) && !looksBroken(text, value.trim())) out[key] = value.trim();
-      });
-      if (Object.keys(out).length >= entries.length * 0.8) return out;
+      }
     } catch {
       continue;
     }
   }
-  return {};
+  return Object.keys(out).length >= entries.length * 0.5 ? out : {};
 }
 
 async function load(scope: TranslationScope, code: string, source: FlatStrings): Promise<FlatStrings | null> {
@@ -161,17 +163,28 @@ export function machineTranslation(scope: TranslationScope, code: string, source
   if (cached) return cached;
   const pending = load(scope, code, source).catch(() => null);
   memory.set(key, pending);
+  pending.then((value) => {
+    if (value) stored.delete(key);
+    if (value && Object.keys(value).length < Object.keys(source).length) memory.delete(key);
+  });
   setTimeout(() => memory.delete(key), 10 * 60 * 1000);
   return pending;
 }
 
+const stored = new Map<string, { at: number; strings: FlatStrings | null }>();
+
 export async function cachedTranslation(scope: TranslationScope, code: string, source: FlatStrings): Promise<FlatStrings | null> {
   if (!isWorldLanguage(code)) return null;
+  const key = `${scope}:${code}`;
+  const hit = stored.get(key);
+  if (hit && Date.now() - hit.at < 5 * 60 * 1000) return hit.strings;
   try {
-    const hash = await hashOf(source);
-    const [row] = await query((sql) => sql<{ source_hash: string; strings: Stored }[]>`
-      select source_hash, strings from ui_translations where scope = ${scope} and language = ${code}`);
-    return row && row.source_hash === hash ? row.strings.t : null;
+    const [row] = await query((sql) => sql<{ strings: Stored }[]>`
+      select strings from ui_translations where scope = ${scope} and language = ${code}`);
+    const strings = row ? Object.fromEntries(Object.entries(row.strings.t).filter(([k]) => row.strings.s[k] === source[k])) : null;
+    const usable = strings && Object.keys(strings).length >= Object.keys(source).length * 0.8 ? strings : null;
+    stored.set(key, { at: Date.now(), strings: usable });
+    return usable;
   } catch {
     return null;
   }

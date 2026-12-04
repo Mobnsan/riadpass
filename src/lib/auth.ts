@@ -7,7 +7,7 @@ import { cache } from "react";
 import { query, withOrg } from "./db";
 import type { GoogleIdentity } from "./google";
 import { DEFAULT_UI_LANG, isBuiltinUiLang, isUiLang, registerUiStrings, staffSourceStrings, type UiLang } from "./ui-lang";
-import { machineTranslation } from "./translate";
+import { cachedTranslation } from "./translate";
 export { MIN_PASSWORD_LENGTH } from "./auth-rules";
 
 export type Role = "receptionist" | "manager";
@@ -124,7 +124,7 @@ type ContextRow = {
 async function usableUiLang(value: string): Promise<UiLang> {
   if (!isUiLang(value)) return DEFAULT_UI_LANG;
   if (isBuiltinUiLang(value)) return value;
-  const strings = await machineTranslation("staff", value, staffSourceStrings());
+  const strings = await cachedTranslation("staff", value, staffSourceStrings());
   if (!strings) return DEFAULT_UI_LANG;
   registerUiStrings(value, strings);
   return value;
