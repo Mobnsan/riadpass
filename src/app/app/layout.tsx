@@ -7,7 +7,7 @@ import { formatDay } from "@/lib/dates";
 import { propertyLimitText } from "@/lib/plans";
 import { getPropertySummary } from "@/lib/staff";
 import { UiLangProvider } from "@/components/ui-lang-provider";
-import { translator, uiDir, uiLocale } from "@/lib/ui-lang";
+import { machineUiStrings, translator, uiDir, uiLocale } from "@/lib/ui-lang";
 import { logoutAction } from "../login/actions";
 import { NavLinks, TabBar } from "./Nav";
 
@@ -49,7 +49,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   );
 
   return (
-    <UiLangProvider lang={lang}>
+    <UiLangProvider lang={lang} strings={machineUiStrings(lang)}>
     <div className="app" dir={uiDir(lang)} lang={lang}>
       <aside className="side no-print">
         <Logo variant="light" className="side-logo" />

@@ -152,6 +152,8 @@ async function guestFlow(browser) {
   await page.getByTestId("reference").waitFor({ timeout: 30000 });
   check("offline: form sent automatically when back online", true);
   const reference = await page.getByTestId("reference").innerText();
+  check("arrival info shown after sending", await visible(page.getByTestId("guest-arrival")));
+  check("Wi-Fi password shown to the guest", await visible(page.getByText("figtree2026")));
   check("confirmation shows reference", /^DZ-\d{4}$/.test(reference), reference);
   await noHorizontalScroll(page, "confirmation");
   await shot(page, "g10-confirmation");
@@ -560,6 +562,106 @@ async function accounts(browser) {
   await context.close();
 }
 
+async function propertySetup(browser) {
+  console.log("Setting up a riad");
+  const context = await browser.newContext({ ...devices["iPhone 13"], locale: "en-GB" });
+  const page = await context.newPage();
+  await staffLogin(page, "karim@dar-zitoun.test");
+  await page.goto(`${BASE}/app/properties`);
+  await page.getByTestId("property-card").filter({ hasText: "Riad Dar Zitoun" }).getByRole("link", { name: "Set up" }).click();
+  await page.getByTestId("setup-progress").waitFor();
+  check("setup page shows a checklist", (await page.locator(".setup-steps li").count()) === 7);
+  const before = await page.getByTestId("setup-count").innerText();
+  await page.getByLabel("Short description").fill("A quiet riad with a fig tree in the courtyard, five minutes from Jemaa el-Fna.");
+  await page.getByLabel("Type of property").selectOption("riad");
+  await page.getByLabel("Number of rooms").fill("7");
+  await page.getByLabel("WhatsApp for guests").fill("+212 6 61 23 45 67");
+  await page.getByLabel("Website").fill("not a website");
+  await page.getByLabel("Check-in from").fill("14:00");
+  await page.getByLabel("Check-out until").fill("11:00");
+  await page.getByLabel("Wi-Fi name").fill("DarZitoun-Guest");
+  await page.getByLabel("Wi-Fi password").fill("figtree2026");
+  await page.getByLabel("House rules").fill("Quiet after 22:00. No smoking inside.");
+  for (const amenity of ["Breakfast", "Roof terrace"]) {
+    const chip = page.locator("label.chip-check", { hasText: amenity });
+    if (!(await chip.locator("input").isChecked())) await chip.click();
+  }
+  await page.getByRole("button", { name: "Save changes" }).click();
+  check("a bad website is refused", await visible(page.getByText("Enter a valid website")));
+  await page.getByLabel("Website").fill("darzitoun.ma");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  check("setup saved", await visible(page.getByRole("status").filter({ hasText: "Saved" })));
+  await page.reload();
+  const after = await page.getByTestId("setup-count").innerText();
+  check("setup progress never goes back", parseInt(after) >= parseInt(before), `${before} -> ${after}`);
+  for (const step of ["Describe your place", "Email or WhatsApp for guests", "Check-in and check-out times", "What you offer"]) {
+    check(`checklist ticks "${step}"`, (await page.locator(".setup-steps li.done", { hasText: step }).count()) === 1);
+  }
+  check("website stored with https", (await page.getByLabel("Website").inputValue()) === "https://darzitoun.ma");
+  check("description kept", (await page.getByLabel("Short description").inputValue()).startsWith("A quiet riad"));
+  await noHorizontalScroll(page, "setup");
+  await shot(page, "setup");
+  await page.goto(`${BASE}/app`);
+  const banner = page.getByTestId("setup-banner");
+  if (await banner.count()) check("dashboard banner links to setup", (await banner.getAttribute("href"))?.startsWith("/app/properties/"));
+  await context.close();
+}
+
+async function worldLanguages(browser) {
+  console.log("Every language");
+  const context = await browser.newContext({ ...devices["Pixel 7"], locale: "en-GB" });
+  const page = await context.newPage();
+  await page.goto(`${BASE}/c/demo-reception-qr-zitoun?lang=en`);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.getByTestId("more-languages").click();
+  const dialog = page.locator("dialog.lang-dialog");
+  check("language list opens", await visible(dialog));
+  check("hundreds of languages listed", (await dialog.locator(".lang-item").count()) > 500);
+  await dialog.getByRole("searchbox").fill("japan");
+  check("search finds Japanese", (await dialog.locator(".lang-item").count()) === 1);
+  await noHorizontalScroll(page, "language list");
+  await shot(page, "g-language-list");
+  await dialog.locator('.lang-item[data-lang="ja"]').click();
+  await page.locator("main[lang=ja]").waitFor();
+  check("guest page switches to Japanese", await visible(page.getByRole("button", { name: /^日 Continue/ })));
+  check("dialog closes after choosing", !(await dialog.isVisible()));
+  check("chosen language shown as selected", await visible(page.getByRole("radio", { name: "日本語", checked: true })));
+  await page.getByTestId("more-languages").click();
+  await dialog.getByRole("searchbox").fill("tachel");
+  await dialog.locator('.lang-item[data-lang="shi"]').click();
+  check("a language that can't be translated says so", await visible(page.getByRole("alert")));
+  await page.keyboard.press("Escape");
+  await page.getByTestId("more-languages").click();
+  await dialog.getByRole("searchbox").fill("persian");
+  await dialog.locator('.lang-item[data-lang="fa"]').click();
+  await page.locator("main[lang=fa]").waitFor();
+  check("Persian is right to left", (await page.locator("main[lang=fa]").getAttribute("dir")) === "rtl");
+  await page.getByRole("button", { name: /Continue/ }).click();
+  check("about the house shown to guests", await visible(page.getByTestId("guest-about")));
+  check("about card shows the description", await visible(page.getByText("A quiet riad with a fig tree")));
+  await page.reload();
+  check("language kept after reload", await visible(page.locator("main.guest-phone[lang=fa][dir=rtl]")));
+  await context.close();
+
+  const staff = await browser.newContext({ ...devices["iPhone 13"], locale: "en-GB" });
+  const sp = await staff.newPage();
+  await staffLogin(sp, "salma@dar-zitoun.test");
+  await sp.goto(`${BASE}/app/account`);
+  await sp.getByTestId("language-card").getByTestId("more-languages").click();
+  await sp.locator("dialog.lang-dialog").getByRole("searchbox").fill("日本");
+  await sp.locator('dialog.lang-dialog .lang-item[data-lang="ja"]').click();
+  await sp.waitForURL(/language=saved/);
+  check("staff screens in Japanese", await visible(sp.getByRole("heading", { name: "日 Your account" })));
+  await sp.goto(`${BASE}/app/forms`);
+  check("other staff pages in Japanese", (await sp.locator(".app").getAttribute("lang")) === "ja");
+  await sp.goto(`${BASE}/app/account`);
+  await sp.getByTestId("language-card").getByRole("button", { name: "English" }).click();
+  await sp.waitForURL(/language=saved/);
+  check("staff back to English", await visible(sp.getByRole("heading", { name: "Your account" })));
+  await staff.close();
+}
+
 async function interfaceLanguage(browser) {
   console.log("Interface language");
   const context = await browser.newContext({ ...devices["iPhone 13"], locale: "en-GB" });
@@ -727,6 +829,8 @@ browser.newPage = async (opts) => {
 };
 try {
   await linkStates(browser);
+  await propertySetup(browser);
+  await worldLanguages(browser);
   await earlyTaps(browser);
   const reference = await guestFlow(browser);
   await arabic(browser);

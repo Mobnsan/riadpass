@@ -86,7 +86,7 @@ export type AdultInput = z.infer<typeof adultSchema>;
 
 export const submissionSchema = z
   .object({
-    language: z.enum(LANGUAGES),
+    language: z.string().regex(/^[a-z]{2,3}$/),
     arrivalDate: isoDate,
     departureDate: isoDate,
     childrenUnder18: z.number().int().min(0).max(20),

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { AMENITIES, PROPERTY_KINDS } from "@/lib/property-setup";
 import {
   addProperty,
   addTeamMember,
@@ -63,18 +64,37 @@ export async function addPropertyAction(_prev: FormState, form: FormData): Promi
   redirect(`/app/properties/${id}?added=1`);
 }
 
+const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+
 const settingsSchema = propertySchema.extend({
   id: uuid,
   stdnNumber: z.string().trim().max(40),
   languages: z.array(z.enum(LANGUAGES)).min(1, "Keep at least one language"),
   qrHourlyLimit: z.coerce.number().int().min(1, "At least 1").max(500, "At most 500"),
   linkExpiryDays: z.coerce.number().int().min(1, "At least 1 day").max(90, "At most 90 days"),
+  kind: z.enum(PROPERTY_KINDS),
+  description: z.string().trim().max(1200, "At most 1200 characters"),
+  rooms: z.preprocess((v) => (v === "" || v === undefined ? null : v), z.coerce.number().int().min(1, "At least 1").max(1000, "At most 1000").nullable()),
+  checkInFrom: z.string().regex(TIME, "Use a time like 14:00").or(z.literal("")),
+  checkOutUntil: z.string().regex(TIME, "Use a time like 11:00").or(z.literal("")),
+  email: z.string().trim().toLowerCase().max(254).refine((v) => v === "" || z.string().email().safeParse(v).success, "Enter a valid email"),
+  website: z
+    .string()
+    .trim()
+    .max(300)
+    .transform((v) => (v && !/^https?:\/\//i.test(v) ? `https://${v}` : v))
+    .refine((v) => v === "" || /^https?:\/\/[^\s/]+\.[^\s]+$/i.test(v), "Enter a valid website"),
+  whatsapp: z.string().trim().max(40).refine((v) => v === "" || /^\+?[0-9 ().-]{6,}$/.test(v), "Enter a phone number with country code"),
+  wifiName: z.string().trim().max(64),
+  wifiPassword: z.string().trim().max(64),
+  houseRules: z.string().trim().max(1500, "At most 1500 characters"),
+  amenities: z.array(z.enum(AMENITIES)),
 });
 
 export async function updatePropertyAction(_prev: FormState, form: FormData): Promise<FormState> {
   const session = await requireManager();
   const t = translator(session.uiLang);
-  const parsed = settingsSchema.safeParse({ ...Object.fromEntries(form), languages: form.getAll("languages") });
+  const parsed = settingsSchema.safeParse({ ...Object.fromEntries(form), languages: form.getAll("languages"), amenities: form.getAll("amenities") });
   if (!parsed.success) return { fields: fieldErrors(parsed.error, t) };
   if (!(await getPropertySettings(session, parsed.data.id))) return { error: t("Unknown property.") };
   await updatePropertySettings(session, parsed.data);

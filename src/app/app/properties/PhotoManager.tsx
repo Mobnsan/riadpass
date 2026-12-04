@@ -81,7 +81,7 @@ export function PhotoManager({ propertyId, photos, max }: { propertyId: string; 
   };
 
   return (
-    <section className="card flex flex-col gap-4" data-testid="photo-manager">
+    <section className="card flex flex-col gap-4" data-testid="photo-manager" id="photos">
       <div className="flex flex-wrap items-baseline gap-2">
         <h2 className="h2 flex-1">{t("Photos")}</h2>
         <span className="text-[13px] muted">{t("{n} of {limit}", { n: photos.length, limit: max })}</span>

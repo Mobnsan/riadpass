@@ -6,6 +6,7 @@ import { requireStaff } from "@/lib/auth";
 import { countryName } from "@/lib/countries";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { DOC_LABEL } from "@/lib/staff-labels";
+import { propertySetupProgress } from "@/lib/accounts";
 import { getTodayOverview, recentActivity } from "@/lib/staff";
 import { getT } from "@/lib/staff-t";
 import type { Translate } from "@/lib/ui-lang";
@@ -43,7 +44,7 @@ function greeting(t: Translate): string {
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ password?: string; welcome?: string }> }) {
   const flags = await searchParams;
   const session = await requireStaff();
-  const [overview, activity, { t, locale, lang }] = await Promise.all([getTodayOverview(session), recentActivity(session), getT()]);
+  const [overview, activity, { t, locale, lang }, setup] = await Promise.all([getTodayOverview(session), recentActivity(session), getT(), propertySetupProgress(session)]);
   const firstName = session.name.split(" ")[0];
   const arrivingReady = overview.arriving.filter((g) => g.status !== "to_review").length;
 
@@ -59,6 +60,17 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       <div className="content">
         {flags.password === "reset" && (
           <div className="note n-info" role="status" data-testid="reset-done"><Icon name="check" />{t("Your new password is saved. You're logged in.")}</div>
+        )}
+        {setup && setup.done < setup.total && (
+          <Link href={`/app/properties/${setup.propertyId}`} className="card flex items-center gap-3 no-underline" style={{ color: "inherit" }} data-testid="setup-banner">
+            <span className="av"><Icon name="building" /></span>
+            <div className="min-w-0 flex-1">
+              <div className="font-medium">{t("Finish setting up {name}", { name: setup.name })}</div>
+              <div className="text-[13px] muted">{t("{done} of {total} done", { done: setup.done, total: setup.total })} · {t("Add photos, a description, times and contact details for your guests.")}</div>
+              <div className="setup-progress mt-2"><span style={{ width: `${Math.round((setup.done / setup.total) * 100)}%` }} /></div>
+            </div>
+            <Icon name="forward" className="ico-s flip-rtl" />
+          </Link>
         )}
         <div className="kpis">
           <Link href="/app/forms?status=to_review" className="kpi green">

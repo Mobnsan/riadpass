@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { query, withOrg } from "./db";
 import type { GoogleIdentity } from "./google";
-import { DEFAULT_UI_LANG, isUiLang, type UiLang } from "./ui-lang";
+import { DEFAULT_UI_LANG, isBuiltinUiLang, isUiLang, registerUiStrings, staffSourceStrings, type UiLang } from "./ui-lang";
+import { machineTranslation } from "./translate";
 export { MIN_PASSWORD_LENGTH } from "./auth-rules";
 
 export type Role = "receptionist" | "manager";
@@ -120,9 +121,19 @@ type ContextRow = {
   session_version: number;
 };
 
+async function usableUiLang(value: string): Promise<UiLang> {
+  if (!isUiLang(value)) return DEFAULT_UI_LANG;
+  if (isBuiltinUiLang(value)) return value;
+  const strings = await machineTranslation("staff", value, staffSourceStrings());
+  if (!strings) return DEFAULT_UI_LANG;
+  registerUiStrings(value, strings);
+  return value;
+}
+
 export const loadUserContext = cache(async (userId: string, propertyId: string | null): Promise<UserContext | null> => {
   const [row] = await query((sql) => sql<ContextRow[]>`select * from staff_context(${userId}, ${propertyId})`);
   if (!row) return null;
+  const uiLang = await usableUiLang(row.ui_language);
   return {
     userId: row.user_id,
     name: row.name,
@@ -137,7 +148,7 @@ export const loadUserContext = cache(async (userId: string, propertyId: string |
     propertyId: row.property_id,
     propertyCount: row.property_count,
     platformAdmin: row.email_verified && platformAdminEmails().includes(row.email.toLowerCase()),
-    uiLang: isUiLang(row.ui_language) ? row.ui_language : DEFAULT_UI_LANG,
+    uiLang,
     sessionVersion: row.session_version ?? 0,
   };
 });

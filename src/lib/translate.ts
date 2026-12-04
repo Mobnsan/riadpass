@@ -1,0 +1,163 @@
+import "server-only";
+import { env } from "cloudflare:workers";
+import { query } from "./db";
+import { type FlatStrings, isWorldLanguage, languageInfo } from "./machine-dict";
+
+export type TranslationScope = "guest" | "staff";
+
+type Stored = { t: FlatStrings; s: FlatStrings };
+type Ai = { run: (model: string, input: unknown) => Promise<unknown> };
+
+const MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
+const CHUNK = 40;
+const memory = new Map<string, Promise<FlatStrings | null>>();
+
+function ai(): Ai | null {
+  const binding = (env as { AI?: Ai }).AI;
+  return binding && typeof binding.run === "function" ? binding : null;
+}
+
+async function hashOf(source: FlatStrings): Promise<string> {
+  const bytes = new TextEncoder().encode(JSON.stringify(Object.entries(source).sort(([a], [b]) => (a < b ? -1 : 1))));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest).slice(0, 12), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function placeholders(text: string): string {
+  return (text.match(/\{\w+\}/g) ?? []).sort().join("|");
+}
+
+function topRepeat(text: string): number {
+  const counts = new Map<string, number>();
+  for (const word of text.toLowerCase().split(/[\s.,;:!?…()]+/u)) if ([...word].length >= 4) counts.set(word, (counts.get(word) ?? 0) + 1);
+  return Math.max(0, ...counts.values());
+}
+
+function looksBroken(source: string, text: string): boolean {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length >= 6 && new Set(words).size / words.length < 0.6) return true;
+  if (topRepeat(text) >= 3 && topRepeat(text) > topRepeat(source) + 1) return true;
+  const sourceLength = Math.max(source.length, 8);
+  if (text.length > sourceLength * 4 + 40) return true;
+  return /(.{3,})\1{3,}/u.test(text);
+}
+
+function textOf(result: unknown): string {
+  if (typeof result === "string") return result;
+  if (result && typeof result === "object") {
+    const r = result as { response?: unknown; choices?: { message?: { content?: unknown } }[] };
+    if (typeof r.response === "string") return r.response;
+    if (r.response && typeof r.response === "object") return JSON.stringify(r.response);
+    const content = r.choices?.[0]?.message?.content;
+    if (typeof content === "string") return content;
+  }
+  return "";
+}
+
+function parseObject(text: string): Record<string, unknown> | null {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const value = JSON.parse(text.slice(start, end + 1));
+    return value && typeof value === "object" && !Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+async function translateChunk(binding: Ai, code: string, scope: TranslationScope, entries: [string, string][]): Promise<FlatStrings> {
+  const { name, native } = languageInfo(code);
+  const ids = entries.map((_, i) => `k${i}`);
+  const payload = Object.fromEntries(entries.map(([, text], i) => [ids[i], text]));
+  const context =
+    scope === "guest"
+      ? "a mobile web page where hotel and riad guests in Morocco fill in the official police registration form before arrival"
+      : "the reception and management dashboard used by riad and hotel staff in Morocco";
+  const system = [
+    `You are a professional translator. Translate user-interface text for ${context}.`,
+    `Target language: ${name}${native && native !== name ? ` (${native})` : ""}, ISO code "${code}". Write it in the script normally used for this language.`,
+    "Reply with only one JSON object that has exactly the same keys as the input and the translated text as values.",
+    "Keep placeholders such as {0}, {1}, {n} or {name} exactly as they are. Keep brand names like RiadPass, and codes like CNIE, MRZ, STDN, QR, PDF, Law 09-08, unchanged.",
+    "Use short, natural, polite wording suitable for buttons and labels.",
+  ].join("\n");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const result = await binding.run(MODEL, {
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: JSON.stringify(payload) },
+        ],
+        max_tokens: 4096,
+        temperature: 0.2,
+        response_format: { type: "json_object" },
+      });
+      const parsed = parseObject(textOf(result));
+      if (!parsed) continue;
+      const out: FlatStrings = {};
+      entries.forEach(([key, text], i) => {
+        const value = parsed[ids[i]];
+        if (typeof value === "string" && value.trim() && placeholders(value) === placeholders(text) && !looksBroken(text, value.trim())) out[key] = value.trim();
+      });
+      if (Object.keys(out).length >= entries.length * 0.8) return out;
+    } catch {
+      continue;
+    }
+  }
+  return {};
+}
+
+async function load(scope: TranslationScope, code: string, source: FlatStrings): Promise<FlatStrings | null> {
+  const hash = await hashOf(source);
+  const [row] = await query((sql) => sql<{ source_hash: string; strings: Stored }[]>`
+    select source_hash, strings from ui_translations where scope = ${scope} and language = ${code}`);
+  if (row?.source_hash === hash) return row.strings.t;
+  const binding = ai();
+  const previous = row?.strings ?? { t: {}, s: {} };
+  const reused: FlatStrings = {};
+  const missing: [string, string][] = [];
+  for (const [key, text] of Object.entries(source)) {
+    if (previous.s[key] === text && previous.t[key]) reused[key] = previous.t[key];
+    else missing.push([key, text]);
+  }
+  if (!binding) return row ? reused : null;
+  const chunks: [string, string][][] = [];
+  for (let i = 0; i < missing.length; i += CHUNK) chunks.push(missing.slice(i, i + CHUNK));
+  const results = await Promise.all(chunks.map((chunk) => translateChunk(binding, code, scope, chunk)));
+  const translated: FlatStrings = Object.assign({}, reused, ...results);
+  const covered = Object.keys(translated).length;
+  if (covered < Object.keys(source).length * 0.8) return null;
+  const complete = covered === Object.keys(source).length;
+  const stored: Stored = { t: translated, s: Object.fromEntries(Object.keys(translated).map((k) => [k, source[k]])) };
+  await query((sql) => sql`
+    insert into ui_translations (scope, language, source_hash, strings)
+    values (${scope}, ${code}, ${complete ? hash : `partial-${hash}`}, ${sql.json(stored as never)})
+    on conflict (scope, language) do update set source_hash = excluded.source_hash, strings = excluded.strings, created_at = now()`);
+  return translated;
+}
+
+export function machineTranslation(scope: TranslationScope, code: string, source: FlatStrings): Promise<FlatStrings | null> {
+  if (!isWorldLanguage(code)) return Promise.resolve(null);
+  const key = `${scope}:${code}`;
+  const cached = memory.get(key);
+  if (cached) return cached;
+  const pending = load(scope, code, source).catch(() => null);
+  memory.set(key, pending);
+  pending.then((value) => {
+    if (!value) memory.delete(key);
+  });
+  setTimeout(() => memory.delete(key), 10 * 60 * 1000);
+  return pending;
+}
+
+export async function cachedTranslation(scope: TranslationScope, code: string, source: FlatStrings): Promise<FlatStrings | null> {
+  if (!isWorldLanguage(code)) return null;
+  try {
+    const hash = await hashOf(source);
+    const [row] = await query((sql) => sql<{ source_hash: string; strings: Stored }[]>`
+      select source_hash, strings from ui_translations where scope = ${scope} and language = ${code}`);
+    return row && row.source_hash === hash ? row.strings.t : null;
+  } catch {
+    return null;
+  }
+}

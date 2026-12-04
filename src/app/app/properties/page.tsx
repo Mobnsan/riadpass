@@ -67,7 +67,7 @@ export default async function PropertiesPage() {
                     </form>
                   )}
                   {manager && (
-                    <Link href={`/app/properties/${p.id}`} className="btn btn-sm"><Icon name="settings" className="ico-s" />{t("Settings")}</Link>
+                    <Link href={`/app/properties/${p.id}`} className="btn btn-sm"><Icon name="settings" className="ico-s" />{t("Set up")}</Link>
                   )}
                 </div>
               </div>

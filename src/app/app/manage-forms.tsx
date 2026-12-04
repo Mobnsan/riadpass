@@ -8,6 +8,7 @@ import { useUiLang } from "@/components/ui-lang-provider";
 import { PlanPicker } from "@/components/plans";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-rules";
 import type { Plan } from "@/lib/plans";
+import { AMENITIES, AMENITY_LABELS, KIND_LABELS, PROPERTY_KINDS } from "@/lib/property-setup";
 import {
   addMemberAction,
   addPropertyAction,
@@ -56,9 +57,33 @@ export type SettingsValues = {
   languages: string[];
   qrHourlyLimit: number;
   linkExpiryDays: number;
+  kind: string;
+  description: string;
+  rooms: number | null;
+  checkInFrom: string;
+  checkOutUntil: string;
+  email: string;
+  website: string;
+  whatsapp: string;
+  wifiName: string;
+  wifiPassword: string;
+  houseRules: string;
+  amenities: string[];
 };
 
 const LANGUAGE_LABELS: Record<string, string> = { fr: "Français", en: "English", es: "Español", ar: "العربية" };
+
+function TextArea({ name, label, defaultValue, error, hint, maxLength, rows = 4 }: { name: string; label: string; defaultValue: string; error?: string; hint?: string; maxLength: number; rows?: number }) {
+  const [count, setCount] = useState(defaultValue.length);
+  const id = `f-${name}`;
+  return (
+    <div className="field">
+      <label className="label" htmlFor={id}>{label}</label>
+      <textarea id={id} name={name} className={`input ${error ? "err" : ""}`} rows={rows} maxLength={maxLength} defaultValue={defaultValue} onChange={(e) => setCount(e.target.value.length)} aria-invalid={!!error} aria-describedby={`${id}-note`} />
+      <span id={`${id}-note`} className={error ? "err-msg" : "hint"}>{error ?? `${hint ? `${hint} · ` : ""}${count}/${maxLength}`}</span>
+    </div>
+  );
+}
 
 export function PropertySettingsForm({ values }: { values: SettingsValues }) {
   const { t } = useUiLang();
@@ -67,17 +92,65 @@ export function PropertySettingsForm({ values }: { values: SettingsValues }) {
   return (
     <form onSubmit={action} className="flex flex-col gap-5" noValidate>
       <input type="hidden" name="id" value={values.id} />
-      <section className="card flex flex-col gap-4">
-        <h2 className="h2">{t("Property")}</h2>
+      <section className="card flex flex-col gap-4" id="about">
+        <div>
+          <h2 className="h2">{t("About your place")}</h2>
+          <p className="text-[13px] muted">{t("Guests see this when they open their check-in link.")}</p>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field name="name" label={t("Name guests see")} defaultValue={values.name} error={err("name")} />
-          <Field name="city" label={t("City")} defaultValue={values.city} error={err("city")} />
+          <div className="field">
+            <label className="label" htmlFor="f-kind">{t("Type of property")}</label>
+            <select id="f-kind" className="input fill" name="kind" defaultValue={values.kind}>
+              {PROPERTY_KINDS.map((k) => (
+                <option key={k} value={k}>{t(KIND_LABELS[k])}</option>
+              ))}
+            </select>
+          </div>
+          <Field name="rooms" label={t("Number of rooms")} type="number" min={1} max={1000} inputMode="numeric" defaultValue={values.rooms ?? ""} error={err("rooms")} />
+        </div>
+        <TextArea name="description" label={t("Short description")} defaultValue={values.description} error={err("description")} maxLength={1200} hint={t("A few words on the house, the area and what makes it special.")} />
+      </section>
+
+      <section className="card flex flex-col gap-4" id="contact">
+        <h2 className="h2">{t("Location and contact")}</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field name="address" label={t("Address")} defaultValue={values.address} error={err("address")} />
+          <Field name="city" label={t("City")} defaultValue={values.city} error={err("city")} />
           <Field name="phone" label={t("Reception phone")} type="tel" defaultValue={values.phone} error={err("phone")} />
-          <Field name="stdnNumber" label={t("STDN establishment number")} defaultValue={values.stdnNumber} error={err("stdnNumber")} hint={t("Printed on declarations once STDN export is available.")} />
+          <Field name="whatsapp" label={t("WhatsApp for guests")} type="tel" placeholder="+212 6…" defaultValue={values.whatsapp} error={err("whatsapp")} />
+          <Field name="email" label={t("Email for guests")} type="email" defaultValue={values.email} error={err("email")} />
+          <Field name="website" label={t("Website")} type="url" inputMode="url" placeholder="https://" defaultValue={values.website} error={err("website")} />
         </div>
       </section>
-      <section className="card flex flex-col gap-4">
+
+      <section className="card flex flex-col gap-4" id="arrival">
+        <div>
+          <h2 className="h2">{t("Arrival information")}</h2>
+          <p className="text-[13px] muted">{t("Shown to guests once they've sent their form.")}</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field name="checkInFrom" label={t("Check-in from")} type="time" defaultValue={values.checkInFrom} error={err("checkInFrom")} />
+          <Field name="checkOutUntil" label={t("Check-out until")} type="time" defaultValue={values.checkOutUntil} error={err("checkOutUntil")} />
+          <Field name="wifiName" label={t("Wi-Fi name")} defaultValue={values.wifiName} error={err("wifiName")} autoComplete="off" />
+          <Field name="wifiPassword" label={t("Wi-Fi password")} defaultValue={values.wifiPassword} error={err("wifiPassword")} autoComplete="off" />
+        </div>
+        <TextArea name="houseRules" label={t("House rules")} defaultValue={values.houseRules} error={err("houseRules")} maxLength={1500} rows={3} hint={t("For example quiet hours, smoking, visitors.")} />
+      </section>
+
+      <section className="card flex flex-col gap-4" id="amenities">
+        <h2 className="h2">{t("What you offer")}</h2>
+        <div className="flex flex-wrap gap-2">
+          {AMENITIES.map((a) => (
+            <label key={a} className="chip-check">
+              <input type="checkbox" name="amenities" value={a} defaultChecked={values.amenities.includes(a)} />
+              <span>{t(AMENITY_LABELS[a])}</span>
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section className="card flex flex-col gap-4" id="checkin">
         <h2 className="h2">{t("Guest check-in")}</h2>
         <fieldset className="flex flex-col gap-2">
           <legend className="label mb-2">{t("Languages offered to guests")}</legend>
@@ -89,15 +162,23 @@ export function PropertySettingsForm({ values }: { values: SettingsValues }) {
               </label>
             ))}
           </div>
-          {err("languages") && <span className="err-msg">{err("languages")}</span>}
+          {err("languages") ? <span className="err-msg">{err("languages")}</span> : <span className="hint">{t("Guests can also pick any other language from the full list.")}</span>}
         </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field name="linkExpiryDays" label={t("Personal links stay open (days)")} type="number" min={1} max={90} defaultValue={values.linkExpiryDays} error={err("linkExpiryDays")} />
           <Field name="qrHourlyLimit" label={t("Reception QR: forms per hour")} type="number" min={1} max={500} defaultValue={values.qrHourlyLimit} error={err("qrHourlyLimit")} hint={t("Stops abuse if someone shares a photo of your QR code.")} />
         </div>
       </section>
-      <Result state={state} />
-      <button className="btn btn-p self-start" disabled={pending}>{pending ? t("Saving…") : t("Save changes")}</button>
+
+      <section className="card flex flex-col gap-4" id="official">
+        <h2 className="h2">{t("Official details")}</h2>
+        <Field name="stdnNumber" label={t("STDN establishment number")} defaultValue={values.stdnNumber} error={err("stdnNumber")} hint={t("Printed on declarations once STDN export is available.")} />
+      </section>
+
+      <div className="setup-save">
+        <Result state={state} />
+        <button className="btn btn-p" disabled={pending}>{pending ? t("Saving…") : t("Save changes")}</button>
+      </div>
     </form>
   );
 }

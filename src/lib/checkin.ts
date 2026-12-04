@@ -12,6 +12,22 @@ export type PublicProperty = {
   coverImage: string;
   photos: string[];
   languages: Language[];
+  info: GuestInfo;
+};
+
+export type GuestInfo = {
+  kind: string;
+  description: string;
+  rooms: number | null;
+  checkInFrom: string;
+  checkOutUntil: string;
+  email: string;
+  website: string;
+  whatsapp: string;
+  wifiName: string;
+  wifiPassword: string;
+  houseRules: string;
+  amenities: string[];
 };
 
 export type LinkState =
@@ -27,13 +43,58 @@ type TokenRow = { link_id: string; property_id: string; link_type: "personal" | 
 async function loadProperty(propertyId: string): Promise<PublicProperty> {
   return withProperty(propertyId, async (tx) => {
     const [p] = await tx<
-      { id: string; name: string; address: string; city: string; phone: string; cover_image: string; languages: Language[] }[]
-    >`select id, name, address, city, phone, cover_image, languages from properties where id = ${propertyId}`;
+      {
+        id: string;
+        name: string;
+        address: string;
+        city: string;
+        phone: string;
+        cover_image: string;
+        languages: Language[];
+        kind: string;
+        description: string;
+        rooms: number | null;
+        check_in_from: string;
+        check_out_until: string;
+        email: string;
+        website: string;
+        whatsapp: string;
+        wifi_name: string;
+        wifi_password: string;
+        house_rules: string;
+        amenities: string[];
+      }[]
+    >`select id, name, address, city, phone, cover_image, languages, kind, description, rooms, check_in_from, check_out_until,
+        email, website, whatsapp, wifi_name, wifi_password, house_rules, amenities
+      from properties where id = ${propertyId}`;
     const photos = await tx<{ storage_key: string }[]>`
       select storage_key from property_photos where property_id = ${propertyId} order by position, created_at limit 12`;
     const urls = photos.map((ph) => `/media/${ph.storage_key}`);
     const ordered = p.cover_image && urls.includes(p.cover_image) ? [p.cover_image, ...urls.filter((u) => u !== p.cover_image)] : urls;
-    return { id: p.id, name: p.name, address: p.address, city: p.city, phone: p.phone, coverImage: p.cover_image, photos: ordered, languages: p.languages };
+    return {
+      id: p.id,
+      name: p.name,
+      address: p.address,
+      city: p.city,
+      phone: p.phone,
+      coverImage: p.cover_image,
+      photos: ordered,
+      languages: p.languages,
+      info: {
+        kind: p.kind,
+        description: p.description,
+        rooms: p.rooms,
+        checkInFrom: p.check_in_from,
+        checkOutUntil: p.check_out_until,
+        email: p.email,
+        website: p.website,
+        whatsapp: p.whatsapp,
+        wifiName: p.wifi_name,
+        wifiPassword: p.wifi_password,
+        houseRules: p.house_rules,
+        amenities: p.amenities,
+      },
+    };
   });
 }
 

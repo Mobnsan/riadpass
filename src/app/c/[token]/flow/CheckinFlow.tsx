@@ -18,13 +18,89 @@ import {
   SCANNABLE_FIELDS,
   submissionSchema,
 } from "@/lib/domain";
-import { dictFor, DICTIONARIES } from "@/lib/i18n";
+import { WorldLanguageDialog } from "@/components/language-picker";
+import { type Dict, dictFor, DICTIONARIES } from "@/lib/i18n";
+import { type FlatStrings, inflateGuestDict, languageDir, languageInfo } from "@/lib/machine-dict";
 import type { MrzResult } from "@/lib/mrz";
 import { useLiveCamera } from "./LiveCamera";
 import { scanDocument, warmUpScanner } from "./scan";
 import { SignaturePad } from "./SignaturePad";
 
-type Property = { name: string; city: string; address: string; phone: string; coverImage: string; photos: string[]; languages: Language[] };
+type GuestInfo = {
+  kind: string;
+  description: string;
+  rooms: number | null;
+  checkInFrom: string;
+  checkOutUntil: string;
+  email: string;
+  website: string;
+  whatsapp: string;
+  wifiName: string;
+  wifiPassword: string;
+  houseRules: string;
+  amenities: string[];
+};
+
+type Property = { name: string; city: string; address: string; phone: string; coverImage: string; photos: string[]; languages: Language[]; info?: GuestInfo };
+
+function AboutCard({ t, info }: { t: Dict; info: GuestInfo }) {
+  const amenities = info.amenities.filter((a): a is keyof Dict["amenities"] => a in t.amenities);
+  if (!info.description && !amenities.length) return null;
+  const kind = (t.kinds as Record<string, string>)[info.kind] ?? t.kinds.other;
+  return (
+    <section className="card flex flex-col gap-3" data-testid="guest-about">
+      <div>
+        <h2 className="font-semibold">{t.about.title}</h2>
+        <div className="text-xs muted">{[kind, info.rooms ? t.about.rooms(info.rooms) : ""].filter(Boolean).join(" · ")}</div>
+      </div>
+      {info.description && <p className="whitespace-pre-line text-[13.5px] leading-relaxed">{info.description}</p>}
+      {amenities.length > 0 && (
+        <div className="flex flex-wrap gap-1.5" aria-label={t.about.offers}>
+          {amenities.map((a) => <span key={a} className="pill s-mute">{t.amenities[a]}</span>)}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ArrivalCard({ t, info, phone }: { t: Dict; info: GuestInfo; phone: string }) {
+  const wa = info.whatsapp.replace(/[^0-9]/g, "");
+  const times = info.checkInFrom || info.checkOutUntil;
+  const wifi = info.wifiName || info.wifiPassword;
+  const contact = wa || info.email || info.website || phone;
+  if (!times && !wifi && !info.houseRules && !contact) return null;
+  return (
+    <section className="card flex flex-col gap-3.5" data-testid="guest-arrival">
+      <h2 className="font-semibold">{t.about.arrival}</h2>
+      {times && (
+        <div className="grid grid-cols-2 gap-2 text-[13px]">
+          {info.checkInFrom && <div><div className="text-xs muted">{t.about.checkIn}</div><div className="font-medium" dir="ltr">{info.checkInFrom}</div></div>}
+          {info.checkOutUntil && <div><div className="text-xs muted">{t.about.checkOut}</div><div className="font-medium" dir="ltr">{info.checkOutUntil}</div></div>}
+        </div>
+      )}
+      {wifi && (
+        <div className="grid grid-cols-2 gap-2 border-t border-[var(--line-2)] pt-3 text-[13px]">
+          {info.wifiName && <div><div className="text-xs muted">{t.about.wifi} · {t.about.network}</div><div className="mono font-medium break-all" dir="ltr">{info.wifiName}</div></div>}
+          {info.wifiPassword && <div><div className="text-xs muted">{t.about.password}</div><div className="mono font-medium break-all" dir="ltr">{info.wifiPassword}</div></div>}
+        </div>
+      )}
+      {info.houseRules && (
+        <div className="border-t border-[var(--line-2)] pt-3">
+          <div className="text-xs muted">{t.about.rules}</div>
+          <p className="whitespace-pre-line text-[13px]">{info.houseRules}</p>
+        </div>
+      )}
+      {contact && (
+        <div className="flex flex-wrap gap-2 border-t border-[var(--line-2)] pt-3" aria-label={t.about.contact}>
+          {wa && <a className="btn btn-sm btn-soft" href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer"><Icon name="phone" className="ico-s" />{t.about.whatsapp}</a>}
+          {phone && <a className="btn btn-sm" href={`tel:${phone.replace(/\s+/g, "")}`}><Icon name="phone" className="ico-s" /><span dir="ltr">{phone}</span></a>}
+          {info.email && <a className="btn btn-sm" href={`mailto:${info.email}`}><Icon name="mail" className="ico-s" />{t.about.email}</a>}
+          {info.website && <a className="btn btn-sm" href={info.website} target="_blank" rel="noopener noreferrer"><Icon name="link" className="ico-s" />{t.about.website}</a>}
+        </div>
+      )}
+    </section>
+  );
+}
 
 type Adult = {
   lastName: string;
@@ -47,7 +123,7 @@ type Adult = {
 type Step = "language" | "welcome" | "stay" | "scan" | "scanRead" | "scanFailed" | "review" | "questions" | "companions" | "sign";
 
 type Draft = {
-  lang: Language;
+  lang: string;
   step: Step;
   current: number;
   arrivalDate: string;
@@ -82,7 +158,7 @@ const emptyAdult = (): Adult => ({
 
 const STEP_NUMBER: Partial<Record<Step, number>> = { stay: 1, scan: 2, scanRead: 2, scanFailed: 2, review: 3, questions: 4, companions: 5, sign: 6 };
 
-function initialDraft(lang: Language): Draft {
+function initialDraft(lang: string): Draft {
   const today = todayIso();
   return {
     lang,
@@ -122,10 +198,37 @@ function replayTaps(taps: HTMLButtonElement[]) {
   if (rest.length) requestAnimationFrame(() => replayTaps(rest));
 }
 
-export function CheckinFlow({ token, property, initialLang }: { token: string; property: Property; initialLang: Language }) {
+function isBuiltin(code: string): code is Language {
+  return code in DICTIONARIES;
+}
+
+function cachedStrings(code: string): FlatStrings | null {
+  const saved = loadJson<{ strings: FlatStrings; at: number }>(`rp-i18n-guest-${code}`);
+  return saved && saved.at > Date.now() - 7 * 24 * 3600 * 1000 && saved.strings && typeof saved.strings === "object" ? saved.strings : null;
+}
+
+async function fetchStrings(code: string): Promise<FlatStrings | null> {
+  const local = cachedStrings(code);
+  if (local) return local;
+  try {
+    const res = await fetch(`/api/i18n/guest/${code}`);
+    if (!res.ok) return null;
+    const body = (await res.json()) as { strings?: FlatStrings };
+    if (!body.strings) return null;
+    saveJson(`rp-i18n-guest-${code}`, { strings: body.strings, at: Date.now() });
+    return body.strings;
+  } catch {
+    return null;
+  }
+}
+
+export function CheckinFlow({ token, property, initialLang, initialStrings }: { token: string; property: Property; initialLang: string; initialStrings?: FlatStrings | null }) {
   const draftKey = `rp-draft-${token}`;
   const doneKey = `rp-done-${token}`;
   const [draft, setDraft] = useState<Draft>(() => initialDraft(initialLang));
+  const [machine, setMachine] = useState<Record<string, FlatStrings>>(() => (initialStrings ? { [initialLang]: initialStrings } : {}));
+  const [langBusy, setLangBusy] = useState<string | null>(null);
+  const [langError, setLangError] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -178,7 +281,42 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
   }, [draft]);
 
   const lang = draft.lang;
-  const t = dictFor(lang);
+  const machineStrings = machine[lang];
+  const t: Dict = useMemo(() => (isBuiltin(lang) ? dictFor(lang) : machineStrings ? inflateGuestDict(lang, machineStrings) : dictFor("en")), [lang, machineStrings]);
+
+  const pickLanguage = useCallback(
+    async (code: string) => {
+      setLangError(false);
+      if (isBuiltin(code) || machine[code]) {
+        setDraft((d) => ({ ...d, lang: code }));
+        return true;
+      }
+      setLangBusy(code);
+      const strings = await fetchStrings(code);
+      setLangBusy(null);
+      if (!strings) {
+        setLangError(true);
+        return false;
+      }
+      setMachine((m) => ({ ...m, [code]: strings }));
+      setDraft((d) => ({ ...d, lang: code }));
+      return true;
+    },
+    [machine],
+  );
+
+  useEffect(() => {
+    if (!hydrated || isBuiltin(lang) || machine[lang] || langBusy) return;
+    let alive = true;
+    fetchStrings(lang).then((strings) => {
+      if (!alive) return;
+      if (strings) setMachine((m) => ({ ...m, [lang]: strings }));
+      else setDraft((d) => ({ ...d, lang: isBuiltin(initialLang) ? initialLang : "fr" }));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [hydrated, lang, machine, langBusy, initialLang]);
   const adult = draft.adults[draft.current] ?? emptyAdult();
   const countries = useMemo(() => countryOptions(t.locale), [t.locale]);
   const languages = property.languages.length ? property.languages : (Object.keys(DICTIONARIES) as Language[]);
@@ -457,6 +595,7 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
               </div>
             </div>
             <div className="note n-info"><Icon name="info" /><span>{t.confirm.bring}</span></div>
+            {property.info && <ArrivalCard t={t} info={property.info} phone={property.phone} />}
             <p className="mt-auto text-center text-xs muted">{t.confirm.noPhoto}</p>
           </div>
         </div>
@@ -497,20 +636,36 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={t.language.choose}>
-              {languages.map((l) => (
+              {[...languages, ...(isBuiltin(lang) ? [] : [lang])].map((l) => (
                 <button
                   key={l}
                   type="button"
                   role="radio"
                   aria-checked={l === lang}
-                  className={`choice ${l === "ar" ? "ar" : ""}`}
-                  dir={l === "ar" ? "rtl" : "ltr"}
-                  onClick={() => setDraft((d) => ({ ...d, lang: l }))}
+                  className={`choice ${languageDir(l) === "rtl" ? "ar" : ""}`}
+                  dir={languageDir(l)}
+                  lang={l}
+                  onClick={() => pickLanguage(l)}
                 >
-                  <span>{DICTIONARIES[l].languageName}</span>
+                  <span>{isBuiltin(l) ? DICTIONARIES[l].languageName : languageInfo(l).native}</span>
                   <span className="radio-dot" />
                 </button>
               ))}
+            </div>
+            <div className="flex flex-col items-start gap-2">
+              <WorldLanguageDialog
+                labels={{ more: t.language.more, title: t.language.allTitle, search: t.language.search, none: t.language.none, close: t.language.close }}
+                current={lang}
+                busy={langBusy}
+                buttonClassName="btn btn-soft"
+                onPick={async (code) => {
+                  const ok = await pickLanguage(code);
+                  if (ok) document.querySelector<HTMLDialogElement>("dialog.lang-dialog[open]")?.close();
+                }}
+              />
+              {langBusy && <span className="text-[13px] muted" role="status">{t.language.translating} {languageInfo(langBusy).native}</span>}
+              {langError && <span className="err-msg" role="alert">{t.language.unavailable}</span>}
+              {!isBuiltin(lang) && <span className="text-xs muted">{t.language.machine}</span>}
             </div>
           </div>
           <div className="g-foot">
@@ -549,6 +704,7 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
                 </div>
               ))}
             </div>
+            {property.info && <AboutCard t={t} info={property.info} />}
             <a className="text-[13px] font-medium" href="/privacy" target="_blank" rel="noreferrer">Law 09-08 · CNDP</a>
           </div>
           <div className="g-foot">

@@ -4,6 +4,7 @@ import { hashPassword, temporaryPassword } from "./auth";
 import { query, withOrg } from "./db";
 import { type Billing, billingStatus, type PlanCode, TRIAL_DAYS } from "./plans";
 import { newLinkToken } from "./tokens";
+import { setupSteps } from "./property-setup";
 
 export type PropertyState = "active" | "locked" | "suspended" | "missing";
 
@@ -29,6 +30,18 @@ export type PropertySettings = {
   languages: string[];
   qrHourlyLimit: number;
   linkExpiryDays: number;
+  kind: string;
+  description: string;
+  rooms: number | null;
+  checkInFrom: string;
+  checkOutUntil: string;
+  email: string;
+  website: string;
+  whatsapp: string;
+  wifiName: string;
+  wifiPassword: string;
+  houseRules: string;
+  amenities: string[];
 };
 
 export type TeamMember = {
@@ -93,11 +106,36 @@ export async function listProperties(session: StaffSession): Promise<PropertyLis
   });
 }
 
+type SettingsRow = {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  phone: string;
+  stdn_number: string;
+  languages: string[];
+  qr_hourly_limit: number;
+  link_expiry_days: number;
+  kind: string;
+  description: string;
+  rooms: number | null;
+  check_in_from: string;
+  check_out_until: string;
+  email: string;
+  website: string;
+  whatsapp: string;
+  wifi_name: string;
+  wifi_password: string;
+  house_rules: string;
+  amenities: string[];
+};
+
 export async function getPropertySettings(session: StaffSession, propertyId: string): Promise<PropertySettings | null> {
   const [row] = await withOrg(session.orgId, (tx) =>
-    tx<
-      { id: string; name: string; address: string; city: string; phone: string; stdn_number: string; languages: string[]; qr_hourly_limit: number; link_expiry_days: number }[]
-    >`select id, name, address, city, phone, stdn_number, languages, qr_hourly_limit, link_expiry_days from properties where id = ${propertyId}`,
+    tx<SettingsRow[]>`
+      select id, name, address, city, phone, stdn_number, languages, qr_hourly_limit, link_expiry_days, kind, description, rooms,
+        check_in_from, check_out_until, email, website, whatsapp, wifi_name, wifi_password, house_rules, amenities
+      from properties where id = ${propertyId}`,
   );
   if (!row) return null;
   return {
@@ -110,6 +148,18 @@ export async function getPropertySettings(session: StaffSession, propertyId: str
     languages: row.languages,
     qrHourlyLimit: row.qr_hourly_limit,
     linkExpiryDays: row.link_expiry_days,
+    kind: row.kind,
+    description: row.description,
+    rooms: row.rooms,
+    checkInFrom: row.check_in_from,
+    checkOutUntil: row.check_out_until,
+    email: row.email,
+    website: row.website,
+    whatsapp: row.whatsapp,
+    wifiName: row.wifi_name,
+    wifiPassword: row.wifi_password,
+    houseRules: row.house_rules,
+    amenities: row.amenities,
   };
 }
 
@@ -117,14 +167,17 @@ export async function updatePropertySettings(session: StaffSession, s: PropertyS
   return withOrg(
     session.orgId,
     async (tx) => {
-    const rows = await tx`
-      update properties set name = ${s.name}, address = ${s.address}, city = ${s.city}, phone = ${s.phone}, stdn_number = ${s.stdnNumber},
-        languages = ${s.languages}, qr_hourly_limit = ${s.qrHourlyLimit}, link_expiry_days = ${s.linkExpiryDays}
-      where id = ${s.id} returning id`;
-    if (rows.length === 0) return false;
-    await tx`
-      insert into audit_log (property_id, organization_id, user_id, action, target_type, target_id, detail)
-      values (${s.id}, ${session.orgId}, ${session.userId}, 'property_updated', 'property', ${s.id}, ${tx.json({ name: s.name })})`;
+      const rows = await tx`
+        update properties set name = ${s.name}, address = ${s.address}, city = ${s.city}, phone = ${s.phone}, stdn_number = ${s.stdnNumber},
+          languages = ${s.languages}, qr_hourly_limit = ${s.qrHourlyLimit}, link_expiry_days = ${s.linkExpiryDays},
+          kind = ${s.kind}, description = ${s.description}, rooms = ${s.rooms}, check_in_from = ${s.checkInFrom}, check_out_until = ${s.checkOutUntil},
+          email = ${s.email}, website = ${s.website}, whatsapp = ${s.whatsapp}, wifi_name = ${s.wifiName}, wifi_password = ${s.wifiPassword},
+          house_rules = ${s.houseRules}, amenities = ${s.amenities}
+        where id = ${s.id} returning id`;
+      if (rows.length === 0) return false;
+      await tx`
+        insert into audit_log (property_id, organization_id, user_id, action, target_type, target_id, detail)
+        values (${s.id}, ${session.orgId}, ${session.userId}, 'property_updated', 'property', ${s.id}, ${tx.json({ name: s.name })})`;
       return true;
     },
     s.id,
@@ -257,4 +310,19 @@ export async function removeMember(session: StaffSession, userId: string): Promi
       values (${session.orgId}, ${session.userId}, 'staff_removed', 'user', ${userId}, ${tx.json({ email: rows[0].email })})`;
     return true;
   });
+}
+
+export async function propertySetupProgress(session: StaffSession): Promise<{ done: number; total: number; propertyId: string; name: string } | null> {
+  if (session.role !== "manager") return null;
+  const settings = await getPropertySettings(session, session.propertyId);
+  if (!settings) return null;
+  const [photos] = await withOrg(
+    session.orgId,
+    (tx) => tx<{ n: number; cover: boolean }[]>`
+      select count(*)::int as n, bool_or(p.cover_image <> '' and p.cover_image like '%' || ph.storage_key) as cover
+      from property_photos ph join properties p on p.id = ph.property_id where ph.property_id = ${session.propertyId}`,
+    session.propertyId,
+  );
+  const steps = setupSteps({ ...settings, photoCount: photos?.n ?? 0, hasCover: !!photos?.cover });
+  return { done: steps.filter((s) => s.done).length, total: steps.length, propertyId: settings.id, name: settings.name };
 }

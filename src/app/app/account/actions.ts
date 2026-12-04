@@ -3,7 +3,9 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireStaff, requireUser, setUiLanguage, signOutOtherDevices, unlinkGoogle } from "@/lib/auth";
-import { isUiLang } from "@/lib/ui-lang";
+import { flattenGuestDict } from "@/lib/machine-dict";
+import { machineTranslation } from "@/lib/translate";
+import { isBuiltinUiLang, isUiLang, staffSourceStrings } from "@/lib/ui-lang";
 
 export async function unlinkGoogleAction() {
   const session = await requireStaff();
@@ -14,9 +16,14 @@ export async function unlinkGoogleAction() {
 export async function setLanguageAction(form: FormData) {
   const user = await requireUser();
   const lang = form.get("lang");
-  if (isUiLang(lang)) await setUiLanguage(user.userId, lang);
+  const welcome = String(form.get("back") ?? "") === "welcome";
+  if (!isUiLang(lang)) redirect(welcome ? "/welcome" : "/app/account");
+  if (!isBuiltinUiLang(lang) && !(await Promise.all([machineTranslation("staff", lang, staffSourceStrings()), machineTranslation("guest", lang, flattenGuestDict())]))[0]) {
+    redirect(welcome ? "/welcome?language=unavailable" : "/app/account?language=unavailable");
+  }
+  await setUiLanguage(user.userId, lang);
   revalidatePath("/", "layout");
-  redirect(String(form.get("back") ?? "") === "welcome" ? "/welcome" : "/app/account?language=saved");
+  redirect(welcome ? "/welcome" : "/app/account?language=saved");
 }
 
 export async function signOutOthersAction() {
