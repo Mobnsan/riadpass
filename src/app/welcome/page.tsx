@@ -12,10 +12,11 @@ import { WelcomeForm } from "./WelcomeForm";
 export const metadata: Metadata = { title: "Set up your account", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-export default async function WelcomePage() {
+export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ language?: string }> }) {
   const user = await requireUser();
   if (user.orgId) redirect("/app");
   const t = translator(user.uiLang);
+  const { language } = await searchParams;
   return (
     <UiLangProvider lang={user.uiLang} strings={machineUiStrings(user.uiLang)}>
     <div className="site min-h-dvh" dir={uiDir(user.uiLang)} lang={user.uiLang}>
@@ -27,6 +28,9 @@ export default async function WelcomePage() {
         <form action={logoutAction} className="ms-auto sm:ms-0"><button className="btn btn-ghost btn-sm">{t("Log out")}</button></form>
       </nav>
       <main className="mx-auto max-w-[980px] px-4 pb-16 sm:px-6">
+        {language === "unavailable" && (
+          <div className="note n-warn mb-4" role="status">{t("That language couldn't be prepared right now. Try again in a minute.")}</div>
+        )}
         <WelcomeForm firstName={user.name.split(" ")[0] ?? ""} />
       </main>
     </div>

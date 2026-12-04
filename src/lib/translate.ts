@@ -8,7 +8,7 @@ export type TranslationScope = "guest" | "staff";
 type Stored = { t: FlatStrings; s: FlatStrings };
 type Ai = { run: (model: string, input: unknown) => Promise<unknown> };
 
-const MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
+const MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-4-scout-17b-16e-instruct"];
 const CHUNK = 40;
 const memory = new Map<string, Promise<FlatStrings | null>>();
 
@@ -99,9 +99,9 @@ async function translateChunk(binding: Ai, code: string, scope: TranslationScope
     "Use short, natural, polite wording suitable for buttons and labels.",
   ].join("\n");
   for (let attempt = 0; attempt < 2; attempt++) {
-    if (attempt > 0 && Date.now() - started > 25000) break;
+    if (attempt > 0 && Date.now() - started > 20000) break;
     try {
-      const result = await withTimeout(binding.run(MODEL, {
+      const result = await withTimeout(binding.run(MODELS[attempt], {
         messages: [
           { role: "system", content: system },
           { role: "user", content: JSON.stringify(payload) },
@@ -109,7 +109,7 @@ async function translateChunk(binding: Ai, code: string, scope: TranslationScope
         max_tokens: 3000,
         temperature: 0.2,
         response_format: { type: "json_object" },
-      }), 30000);
+      }), 40000);
       const parsed = parseObject(textOf(result));
       if (!parsed) continue;
       const out: FlatStrings = {};
