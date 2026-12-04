@@ -2438,3 +2438,132 @@ a.side-prop:hover {
     bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+.prop-card,
+.kpi,
+.hub-item,
+.plan-card,
+a.card,
+.admin-row,
+.member summary,
+.lang-item,
+.setup-steps a,
+.nav,
+.tbl tbody tr {
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease, background-color 150ms ease;
+}
+.prop-card img,
+.photo-tile img,
+.pcard > img,
+.gallery img {
+  transition: transform 450ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.setup-steps a::after {
+  content: "→";
+  margin-inline-start: auto;
+  color: var(--green);
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+[dir="rtl"] .setup-steps a::after {
+  content: "←";
+  transform: translateX(6px);
+}
+.content p a:not(.btn),
+.note a:not(.btn),
+.hint a:not(.btn),
+.au-panel p a:not(.btn) {
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 100% 1px;
+  transition: background-size 220ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(:disabled):not([aria-disabled="true"]):not(.btn-ghost):hover {
+    transform: translateY(-1px);
+  }
+  .btn-soft:hover {
+    background: #dfeae3;
+  }
+  .prop-card:hover,
+  a.card:hover,
+  .kpi:hover,
+  .hub-item:hover,
+  .plan-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px -18px rgba(27, 29, 23, 0.4);
+  }
+  .prop-card:hover,
+  a.card:hover {
+    border-color: var(--green);
+  }
+  .kpi:not(.green):not(.dark):hover,
+  .hub-item:hover {
+    box-shadow: 0 0 0 1.5px var(--green), 0 14px 30px -18px rgba(27, 29, 23, 0.4);
+  }
+  .prop-card:hover img,
+  .photo-tile:hover img,
+  .pcard:hover > img,
+  .gallery img:hover {
+    transform: scale(1.04);
+  }
+  .tbl tbody tr:hover {
+    background: var(--paper);
+  }
+  .member summary:hover,
+  .admin-row:hover {
+    background: var(--paper);
+  }
+  .nav:not([aria-current="page"]):hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+  }
+  .setup-steps a:hover::after {
+    opacity: 1;
+    transform: none;
+  }
+  .lang-item:not(:disabled):hover {
+    background: var(--green-tint);
+  }
+  .content p a:not(.btn):hover,
+  .note a:not(.btn):hover,
+  .hint a:not(.btn):hover,
+  .au-panel p a:not(.btn):hover {
+    background-size: 0 1px;
+    background-position: 100% 100%;
+  }
+}
+
+.prop-card:focus-within,
+a.card:focus-visible,
+.kpi:focus-visible,
+.hub-item:focus-visible {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px var(--green);
+  outline: none;
+}
+.setup-steps a:focus-visible::after {
+  opacity: 1;
+  transform: none;
+}
+.tbl tbody tr:focus-within {
+  background: var(--paper);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .prop-card,
+  .kpi,
+  .hub-item,
+  .plan-card,
+  a.card,
+  .prop-card img,
+  .photo-tile img,
+  .pcard > img,
+  .gallery img,
+  .setup-steps a::after {
+    transition: none !important;
+    transform: none !important;
+  }
+}
