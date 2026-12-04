@@ -96,14 +96,13 @@ async function translateChunk(binding: Ai, code: string, scope: TranslationScope
     "Reply with only one JSON object that has exactly the same keys as the input and the translated text as values.",
     "Keep placeholders such as {0}, {1}, {n} or {name} exactly as they are. Keep brand names like RiadPass, and codes like CNIE, MRZ, STDN, QR, PDF, Law 09-08, unchanged.",
     "Use short, natural, polite wording suitable for buttons and labels.",
+    "The reply must be valid JSON with double-quoted strings. Inside the text, write apostrophes as ’ and never use a straight double quote.",
   ].join("\n");
   const out: FlatStrings = {};
-  for (let attempt = 0; attempt < MODELS.length; attempt++) {
-    const todo = entries.map((entry, i) => [entry, ids[i]] as const).filter(([[key]]) => !(key in out));
-    if (!todo.length || (attempt > 0 && Date.now() - started > 20000)) break;
+  const ask = async (model: string, todo: (readonly [[string, string], string])[]) => {
     try {
       const result = await withTimeout(
-        binding.run(MODELS[attempt], {
+        binding.run(model, {
           messages: [
             { role: "system", content: system },
             { role: "user", content: JSON.stringify(Object.fromEntries(todo.map(([[, text], id]) => [id, text]))) },
@@ -115,14 +114,23 @@ async function translateChunk(binding: Ai, code: string, scope: TranslationScope
         40000,
       );
       const parsed = parseObject(textOf(result));
-      if (!parsed) continue;
+      if (!parsed) return;
       for (const [[key, text], id] of todo) {
         const value = parsed[id];
         if (typeof value === "string" && value.trim() && placeholders(value) === placeholders(text) && !looksBroken(text, value.trim())) out[key] = value.trim();
       }
     } catch {
-      continue;
+      return;
     }
+  };
+  const pending = () => entries.map((entry, i) => [entry, ids[i]] as const).filter(([[key]]) => !(key in out));
+  const rounds: [string, number][] = [[MODELS[0], entries.length], [MODELS[0], 8], [MODELS[1], 8]];
+  for (const [round, [model, size]] of rounds.entries()) {
+    const todo = pending();
+    if (!todo.length || (round > 0 && Date.now() - started > 30000)) break;
+    const groups: (typeof todo)[] = [];
+    for (let i = 0; i < todo.length; i += size) groups.push(todo.slice(i, i + size));
+    await Promise.all(groups.map((group) => ask(model, group)));
   }
   return Object.keys(out).length >= entries.length * 0.5 ? out : {};
 }
