@@ -172,7 +172,7 @@ export function PropertySettingsForm({ values }: { values: SettingsValues }) {
 
       <section className="card flex flex-col gap-4" id="official">
         <h2 className="h2">{t("Official details")}</h2>
-        <Field name="stdnNumber" label={t("STDN establishment number")} defaultValue={values.stdnNumber} error={err("stdnNumber")} hint={t("Printed on declarations once STDN export is available.")} />
+        <Field name="stdnNumber" label={t("STDN establishment number")} defaultValue={values.stdnNumber} error={err("stdnNumber")} hint={t("Printed on police bulletins.")} />
       </section>
 
       <div className="setup-save">

@@ -277,6 +277,64 @@ async function reception(browser, reference, viewport, label) {
   await context.close();
 }
 
+async function stdnExport(browser, reference) {
+  console.log("STDN export");
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "en-GB" });
+  const page = await context.newPage();
+  await staffLogin(page, "salma@dar-zitoun.test");
+  await page.goto(`${BASE}/app/forms?q=${encodeURIComponent(reference)}`);
+  await page.getByRole("link", { name: /Anne Testeur/i }).first().click();
+  await page.waitForURL(/\/app\/forms\/[0-9a-f-]{36}/, { waitUntil: "commit" });
+  const formUrl = page.url();
+  await page.getByText("The guest is here with the document").click();
+  await page.getByText("The photo and name match the person").click();
+  await page.getByText(/The number matches/).click();
+  await page.getByLabel("Room").fill("7");
+  await page.getByRole("button", { name: "Confirm form" }).click();
+  await page.getByText("This form will go into the next STDN file.").waitFor();
+  check("form page links to its police bulletin", await visible(page.getByTestId("form-bulletin")));
+
+  await page.locator(".tabbar").getByRole("link", { name: "STDN" }).click();
+  await page.getByTestId("stdn-page").waitFor();
+  await page.getByTestId("stdn-ready-list").waitFor();
+  check("confirmed guest is ready to declare", await visible(page.getByTestId("stdn-ready-list").getByText(/Anne Testeur/i).first()));
+  await noHorizontalScroll(page, "stdn");
+  await shot(page, "stdn-ready");
+
+  const href = await page.getByTestId("stdn-download").getAttribute("href");
+  const file = await page.request.get(`${BASE}${href}`);
+  const bytes = Buffer.from(await file.body());
+  const disposition = file.headers()["content-disposition"] ?? "";
+  check("STDN file is an Excel download", file.status() === 200 && file.headers()["content-type"].includes("spreadsheetml") && /filename="\d{12}\.xlsx"/.test(disposition), disposition);
+  check("STDN file is a zip", bytes.subarray(0, 2).toString() === "PK");
+  const { unzipSync, strFromU8 } = createRequire(import.meta.url)("fflate");
+  const files = unzipSync(new Uint8Array(bytes));
+  const sheet = strFromU8(files["xl/worksheets/sheet1.xml"]);
+  check("STDN sheet is named Nuitées", strFromU8(files["xl/workbook.xml"]).includes('name="Nuitées"'));
+  check("STDN sheet has the guest", sheet.includes(">TESTEUR<") || sheet.includes(">Testeur<"), sheet.slice(0, 300));
+  check("STDN sheet has nine columns", !/r="J\d/.test(sheet));
+
+  const bulletins = await context.newPage();
+  await bulletins.goto(`${BASE}${await page.getByTestId("stdn-bulletins").getAttribute("href")}`);
+  await bulletins.getByTestId("bulletin").first().waitFor();
+  check("bulletins are bilingual", await visible(bulletins.getByText("نموذج الإيواء الفردي").first()));
+  check("bulletin shows the signature", (await bulletins.locator(".bl-sign img").count()) > 0);
+  check("bulletin shows the room", await visible(bulletins.getByTestId("bulletin").filter({ hasText: /Testeur/i }).getByText("7").first()));
+  await noHorizontalScroll(bulletins, "bulletins");
+  await shot(bulletins, "stdn-bulletins");
+  await bulletins.close();
+
+  await page.getByTestId("stdn-mark").click();
+  await page.getByTestId("stdn-declared-note").waitFor();
+  check("forms marked as declared", true);
+  check("nothing left to declare", await visible(page.getByText("Nothing to declare")));
+  await page.goto(`${BASE}/app/stdn?tab=declared`);
+  check("declared batch listed", await visible(page.getByTestId("stdn-batch").first()));
+  await page.goto(formUrl);
+  check("declared form is locked", await visible(page.getByText("Declared to STDN")));
+  await context.close();
+}
+
 async function isolation(browser) {
   console.log("Another riad cannot see these guests");
   const context = await browser.newContext({ locale: "en-GB" });
@@ -838,6 +896,7 @@ try {
   await reception(browser, reference, { width: 1280, height: 900 }, "desktop");
   await reception(browser, reference, { width: 390, height: 844 }, "phone");
   await reception(browser, reference, { width: 820, height: 1180 }, "tablet");
+  await stdnExport(browser, reference);
   await isolation(browser);
   await googleSignIn(browser);
   await accounts(browser);

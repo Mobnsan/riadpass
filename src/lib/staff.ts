@@ -382,3 +382,156 @@ export async function recentActivity(session: StaffSession, limit = 8) {
     return rows.map((r) => ({ ...r, created_at: r.created_at.toISOString() }));
   });
 }
+
+export type StdnEntry = {
+  id: string;
+  status: GuestStatus;
+  room: string;
+  lastName: string;
+  firstNames: string;
+  sex: string;
+  dateOfBirth: string;
+  placeOfBirth: string;
+  nationality: string;
+  countryOfResidence: string;
+  address: string;
+  city: string;
+  occupation: string;
+  purpose: string;
+  documentType: string;
+  documentNumber: string;
+  arrivalDate: string;
+  departureDate: string;
+  adults: number;
+  children: number;
+  reference: string;
+  swornAt: string;
+  declaredAt: string | null;
+};
+
+export type StdnProperty = { name: string; address: string; city: string; phone: string; stdnNumber: string; kind: string };
+
+type RawStdn = {
+  id: string;
+  status: GuestStatus;
+  room: string;
+  last_name: string;
+  first_names: string;
+  sex: string;
+  date_of_birth: Date;
+  place_of_birth: string;
+  nationality: string;
+  country_of_residence: string;
+  address: string;
+  city: string;
+  occupation: string;
+  purpose: string;
+  document_type: string;
+  document_number: string;
+  arrival_date: Date;
+  departure_date: Date;
+  adults: number | null;
+  children: number | null;
+  reference_code: string | null;
+  sworn_at: Date;
+  declared_at: Date | null;
+};
+
+const STDN_SELECT = (tx: Tx) => tx`
+  select g.id, g.status, g.room, g.last_name, g.first_names, g.sex, g.date_of_birth, g.place_of_birth, g.nationality,
+         g.country_of_residence, g.address, g.city, g.occupation, g.purpose, g.document_type, g.document_number,
+         g.arrival_date, g.departure_date, s.adults, s.children_under_18 as children, s.reference_code, g.sworn_at, g.declared_at
+  from guests g left join checkin_sessions s on s.id = g.session_id`;
+
+function mapStdn(r: RawStdn): StdnEntry {
+  return {
+    id: r.id,
+    status: r.status,
+    room: r.room,
+    lastName: r.last_name,
+    firstNames: r.first_names,
+    sex: r.sex,
+    dateOfBirth: toIsoDate(r.date_of_birth),
+    placeOfBirth: r.place_of_birth,
+    nationality: r.nationality,
+    countryOfResidence: r.country_of_residence,
+    address: r.address,
+    city: r.city,
+    occupation: r.occupation,
+    purpose: r.purpose,
+    documentType: r.document_type,
+    documentNumber: r.document_number,
+    arrivalDate: toIsoDate(r.arrival_date),
+    departureDate: toIsoDate(r.departure_date),
+    adults: r.adults ?? 1,
+    children: r.children ?? 0,
+    reference: r.reference_code ?? "",
+    swornAt: r.sworn_at.toISOString(),
+    declaredAt: r.declared_at?.toISOString() ?? null,
+  };
+}
+
+export const STDN_MAX = 500;
+
+export function parseGuestIds(value: string | null | undefined): string[] {
+  return [...new Set((value ?? "").split(",").map((s) => s.trim().toLowerCase()).filter((s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(s)))].slice(0, STDN_MAX);
+}
+
+export async function stdnProperty(session: StaffSession): Promise<StdnProperty> {
+  return withProperty(session.propertyId, async (tx) => {
+    const [p] = await tx<{ name: string; address: string; city: string; phone: string; stdn_number: string; kind: string }[]>`
+      select name, address, city, phone, stdn_number, kind from properties where id = ${session.propertyId}`;
+    return { name: p.name, address: p.address, city: p.city, phone: p.phone, stdnNumber: p.stdn_number, kind: p.kind };
+  });
+}
+
+export async function listStdn(session: StaffSession, which: "ready" | "declared"): Promise<StdnEntry[]> {
+  return withProperty(session.propertyId, async (tx) => {
+    const rows =
+      which === "ready"
+        ? await tx<RawStdn[]>`${STDN_SELECT(tx)} where g.status = 'confirmed' order by g.arrival_date, g.last_name, g.first_names limit ${STDN_MAX}`
+        : await tx<RawStdn[]>`${STDN_SELECT(tx)} where g.status = 'declared' order by g.declared_at desc nulls last, g.arrival_date desc limit ${STDN_MAX}`;
+    return rows.map(mapStdn);
+  });
+}
+
+export async function stdnEntries(session: StaffSession, ids: string[]): Promise<StdnEntry[]> {
+  if (!ids.length) return [];
+  return withProperty(session.propertyId, async (tx) => {
+    const rows = await tx<RawStdn[]>`${STDN_SELECT(tx)} where g.id = any(${ids}::uuid[]) and g.status in ('confirmed', 'declared') order by g.arrival_date, g.last_name, g.first_names`;
+    return rows.map(mapStdn);
+  });
+}
+
+export async function stdnSignatures(session: StaffSession, ids: string[]): Promise<Record<string, string>> {
+  if (!ids.length) return {};
+  return withProperty(session.propertyId, async (tx) => {
+    const rows = await tx<{ id: string; signature_png: string }[]>`select id, signature_png from guests where id = any(${ids}::uuid[])`;
+    return Object.fromEntries(rows.map((r) => [r.id, r.signature_png]));
+  });
+}
+
+export async function logStdnExport(session: StaffSession, kind: "file" | "bulletins", ids: string[]) {
+  return withProperty(session.propertyId, (tx) => audit(tx, session, kind === "file" ? "stdn_file_downloaded" : "stdn_bulletins_printed", "guest", "", { count: ids.length, ids }));
+}
+
+export async function markDeclared(session: StaffSession, ids: string[]): Promise<number> {
+  if (!ids.length) return 0;
+  return withProperty(session.propertyId, async (tx) => {
+    const rows = await tx`
+      update guests set status = 'declared', declared_at = now(), declared_by = ${session.userId}, updated_at = now()
+      where id = any(${ids}::uuid[]) and status = 'confirmed' returning id`;
+    if (rows.length) await audit(tx, session, "forms_declared", "guest", "", { count: rows.length, ids: rows.map((r) => r.id) });
+    return rows.length;
+  });
+}
+
+export async function undeclare(session: StaffSession, id: string): Promise<boolean> {
+  return withProperty(session.propertyId, async (tx) => {
+    const rows = await tx`
+      update guests set status = 'confirmed', declared_at = null, declared_by = null, updated_at = now()
+      where id = ${id} and status = 'declared' returning id`;
+    if (rows.length) await audit(tx, session, "form_undeclared", "guest", id);
+    return rows.length > 0;
+  });
+}

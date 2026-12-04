@@ -134,11 +134,14 @@ export default async function GuestPage({ params, searchParams }: { params: Prom
                 <div className="card flex flex-col gap-3">
                   <h2 className="h2">{t("Confirmed")}</h2>
                   <p className="text-[13px] muted">{g.confirmedAt ? t("By {who} on {date}.", { who: g.confirmedBy ?? t("staff"), date: formatDateTime(g.confirmedAt, locale) }) : t("By {who}.", { who: g.confirmedBy ?? t("staff") })} {t("This form will go into the next STDN file.")}</p>
-                  <form action={reopenAction}><input type="hidden" name="id" value={g.id} /><button className="btn btn-sm"><Icon name="undo" className="ico-s" />{t("Undo confirmation")}</button></form>
+                  <div className="flex flex-wrap gap-2">
+                    <form action={reopenAction}><input type="hidden" name="id" value={g.id} /><button className="btn btn-sm"><Icon name="undo" className="ico-s" />{t("Undo confirmation")}</button></form>
+                    <Link href={`/app/stdn/bulletins?ids=${g.id}`} className="btn btn-sm btn-ghost" data-testid="form-bulletin"><Icon name="print" className="ico-s" />{t("Police bulletin")}</Link>
+                  </div>
                 </div>
               )}
               {g.status === "declared" && (
-                <div className="card flex flex-col gap-2"><h2 className="h2">{t("Declared to STDN")}</h2><p className="text-[13px] muted">{t("This form was included in an STDN file and can no longer be changed.")}</p></div>
+                <div className="card flex flex-col gap-2"><h2 className="h2">{t("Declared to STDN")}</h2><p className="text-[13px] muted">{t("This form was included in an STDN file and can no longer be changed.")}</p><Link href={`/app/stdn/bulletins?ids=${g.id}`} className="btn btn-sm btn-ghost self-start"><Icon name="print" className="ico-s" />{t("Police bulletin")}</Link></div>
               )}
               <div className="card flex flex-col gap-2.5">
                 <h2 className="h2">{t("Signature")}</h2>

@@ -8,6 +8,7 @@ import { useUiLang } from "@/components/ui-lang-provider";
 const ITEMS: { href: string; label: string; short: string; icon: IconName; badge?: boolean }[] = [
   { href: "/app", label: "Today", short: "Today", icon: "home" },
   { href: "/app/forms", label: "Guest forms", short: "Forms", icon: "forms", badge: true },
+  { href: "/app/stdn", label: "STDN declaration", short: "STDN", icon: "upload" },
   { href: "/app/share", label: "Share check-in", short: "Share", icon: "qr" },
 ];
 

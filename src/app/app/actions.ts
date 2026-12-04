@@ -16,6 +16,9 @@ import {
   reopenGuest,
   revokeLink,
   updateGuest,
+  markDeclared,
+  parseGuestIds,
+  undeclare,
 } from "@/lib/staff";
 
 export type ActionState = { error?: string; ok?: string };
@@ -134,4 +137,21 @@ export async function regenerateQrAction() {
   if (!(await propertyIsOpen(session.propertyId))) return;
   await regeneratePublicQr(session);
   revalidatePath("/app/share");
+}
+
+export async function declareAction(form: FormData) {
+  const session = await requireStaff();
+  const ids = parseGuestIds(String(form.get("ids") ?? ""));
+  const count = await markDeclared(session, ids);
+  revalidatePath("/app", "layout");
+  redirect(`/app/stdn?declared=${count}`);
+}
+
+export async function undeclareAction(form: FormData) {
+  const session = await requireStaff();
+  const id = uuid.safeParse(form.get("id"));
+  if (session.role !== "manager" || !id.success) redirect("/app/stdn?tab=declared");
+  await undeclare(session, id.data);
+  revalidatePath("/app", "layout");
+  redirect("/app/stdn?tab=declared&undone=1");
 }
