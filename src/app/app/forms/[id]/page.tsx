@@ -6,20 +6,11 @@ import { DOC_LABEL, SOURCE_LABEL } from "@/lib/staff-labels";
 import { requireStaff } from "@/lib/auth";
 import { countryName } from "@/lib/countries";
 import { formatDate, formatDateTime, nightsBetween } from "@/lib/dates";
-import { type Dict, DICTIONARIES, dictFor } from "@/lib/i18n";
-import type { Language } from "@/lib/domain";
-import { inflateGuestDict, flattenGuestDict } from "@/lib/machine-dict";
-import { cachedTranslation } from "@/lib/translate";
+import { dictFor } from "@/lib/i18n";
 import { getGuest } from "@/lib/staff";
 import { getT } from "@/lib/staff-t";
 import { reopenAction } from "../../actions";
 import { ConfirmPanel, EditForm, RejectPanel } from "./panels";
-
-async function guestDictFor(lang: string): Promise<Dict> {
-  if (lang in DICTIONARIES) return dictFor(lang as Language);
-  const strings = await cachedTranslation("guest", lang, flattenGuestDict());
-  return strings ? inflateGuestDict(lang, strings) : dictFor("en");
-}
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -29,7 +20,7 @@ export async function generateMetadata() {
 export default async function GuestPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string; saved?: string }> }) {
   const session = await requireStaff();
   const { t, lang, locale } = await getT();
-  const en = await guestDictFor(lang);
+  const en = dictFor(lang);
   const { id } = await params;
   const { edit, saved } = await searchParams;
   const g = await getGuest(session, id);

@@ -667,57 +667,28 @@ async function propertySetup(browser) {
 }
 
 async function worldLanguages(browser) {
-  console.log("Every language");
-  const context = await browser.newContext({ ...devices["Pixel 7"], locale: "en-GB" });
+  console.log("Built-in languages only");
+  const context = await browser.newContext({ ...devices["Pixel 7"], locale: "ja-JP" });
   const page = await context.newPage();
-  await page.goto(`${BASE}/c/demo-reception-qr-zitoun?lang=en`);
+  await page.goto(`${BASE}/c/demo-reception-qr-zitoun?lang=ja`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.getByTestId("more-languages").click();
-  const dialog = page.locator("dialog.lang-dialog");
-  check("language list opens", await visible(dialog));
-  check("hundreds of languages listed", (await dialog.locator(".lang-item").count()) > 500);
-  await dialog.getByRole("searchbox").fill("japan");
-  check("search finds Japanese", (await dialog.locator(".lang-item").count()) === 1);
-  await noHorizontalScroll(page, "language list");
-  await shot(page, "g-language-list");
-  await dialog.locator('.lang-item[data-lang="ja"]').click();
-  await page.locator("main[lang=ja]").waitFor();
-  check("guest page switches to Japanese", await visible(page.getByRole("button", { name: /^日 Continue/ })));
-  check("dialog closes after choosing", !(await dialog.isVisible()));
-  check("chosen language shown as selected", await visible(page.getByRole("radio", { name: "日本語", checked: true })));
-  await page.getByTestId("more-languages").click();
-  await dialog.getByRole("searchbox").fill("tachel");
-  await dialog.locator('.lang-item[data-lang="shi"]').click();
-  check("a language that can't be translated says so", await visible(page.getByRole("alert")));
-  await page.keyboard.press("Escape");
-  await page.getByTestId("more-languages").click();
-  await dialog.getByRole("searchbox").fill("persian");
-  await dialog.locator('.lang-item[data-lang="fa"]').click();
-  await page.locator("main[lang=fa]").waitFor();
-  check("Persian is right to left", (await page.locator("main[lang=fa]").getAttribute("dir")) === "rtl");
+  check("an unsupported language falls back to a built-in one", ["fr", "en", "es", "ar"].includes(await page.locator("main.guest-phone[lang]").getAttribute("lang")));
+  check("no extra language list", (await page.getByTestId("more-languages").count()) === 0);
+  await page.getByRole("radio").first().waitFor();
+  const names = await page.getByRole("radio").allInnerTexts();
+  check("only the four built-in languages offered", names.length > 0 && names.length <= 4, names.join(", "));
+  await page.getByRole("radio", { name: /English/ }).click();
   await page.getByRole("button", { name: /Continue/ }).click();
   check("about the house shown to guests", await visible(page.getByTestId("guest-about")));
   check("about card shows the description", await visible(page.getByText("A quiet riad with a fig tree")));
-  await page.reload();
-  check("language kept after reload", await visible(page.locator("main.guest-phone[lang=fa][dir=rtl]")));
   await context.close();
 
   const staff = await browser.newContext({ ...devices["iPhone 13"], locale: "en-GB" });
   const sp = await staff.newPage();
   await staffLogin(sp, "salma@dar-zitoun.test");
   await sp.goto(`${BASE}/app/account`);
-  await sp.getByTestId("language-card").getByTestId("more-languages").click();
-  await sp.locator("dialog.lang-dialog").getByRole("searchbox").fill("日本");
-  await sp.locator('dialog.lang-dialog .lang-item[data-lang="ja"]').click();
-  await sp.waitForURL(/language=saved/);
-  check("staff screens in Japanese", await visible(sp.getByRole("heading", { name: "日 Your account" })));
-  await sp.goto(`${BASE}/app/forms`);
-  check("other staff pages in Japanese", (await sp.locator(".app").getAttribute("lang")) === "ja");
-  await sp.goto(`${BASE}/app/account`);
-  await sp.getByTestId("language-card").getByRole("button", { name: "English" }).click();
-  await sp.waitForURL(/language=saved/);
-  check("staff back to English", await visible(sp.getByRole("heading", { name: "Your account" })));
+  check("staff language list removed", (await sp.getByTestId("more-languages").count()) === 0);
   await staff.close();
 }
 

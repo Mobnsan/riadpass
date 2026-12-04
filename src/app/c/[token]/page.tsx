@@ -4,9 +4,7 @@ import { Icon } from "@/components/icons";
 import { resolveLink } from "@/lib/checkin";
 import { formatDateTime } from "@/lib/dates";
 import { LANGUAGES, type Language } from "@/lib/domain";
-import { type Dict, dictFor } from "@/lib/i18n";
-import { type FlatStrings, flattenGuestDict, inflateGuestDict, isWorldLanguage } from "@/lib/machine-dict";
-import { cachedTranslation } from "@/lib/translate";
+import { dictFor } from "@/lib/i18n";
 import { CheckinFlow } from "./flow/CheckinFlow";
 
 export const dynamic = "force-dynamic";
@@ -15,25 +13,14 @@ const EARLY_TAPS = `(function(){var t=window.__rpTaps=[];function f(e){var b=e.t
 
 export const metadata: Metadata = { title: "Online check-in", robots: { index: false, follow: false } };
 
-type Chosen = { lang: string; strings: FlatStrings | null };
-
-async function preferredLanguage(param: string | undefined, allowed: Language[]): Promise<Chosen> {
-  if (param && (LANGUAGES as readonly string[]).includes(param)) return { lang: param, strings: null };
-  if (param && isWorldLanguage(param)) {
-    const strings = await cachedTranslation("guest", param, flattenGuestDict());
-    if (strings) return { lang: param, strings };
-  }
+async function preferredLanguage(param: string | undefined, allowed: Language[]): Promise<Language> {
+  if (param && (LANGUAGES as readonly string[]).includes(param) && allowed.includes(param as Language)) return param as Language;
   const accept = (await headers()).get("accept-language") ?? "";
-  const codes = accept.split(",").map((part) => part.split(";")[0].trim().toLowerCase().split("-")[0]).filter(Boolean);
-  for (const code of codes) if (allowed.includes(code as Language)) return { lang: code, strings: null };
-  for (const code of codes) {
-    if ((LANGUAGES as readonly string[]).includes(code)) return { lang: code, strings: null };
-    if (isWorldLanguage(code)) {
-      const strings = await cachedTranslation("guest", code, flattenGuestDict());
-      if (strings) return { lang: code, strings };
-    }
+  for (const part of accept.split(",")) {
+    const code = part.trim().slice(0, 2).toLowerCase() as Language;
+    if (allowed.includes(code)) return code;
   }
-  return { lang: allowed.includes("fr") ? "fr" : allowed[0] ?? "en", strings: null };
+  return allowed.includes("fr") ? "fr" : allowed[0] ?? "en";
 }
 
 export default async function CheckinPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ lang?: string }> }) {
@@ -41,8 +28,7 @@ export default async function CheckinPage({ params, searchParams }: { params: Pr
   const { lang } = await searchParams;
   const state = await resolveLink(token, { markOpened: true });
   const allowed = state.kind === "not_found" ? [...LANGUAGES] : state.property.languages;
-  const chosen = await preferredLanguage(lang, allowed);
-  const language = chosen.lang;
+  const language = await preferredLanguage(lang, allowed);
 
   if (state.kind === "ok") {
     const p = state.property;
@@ -52,14 +38,13 @@ export default async function CheckinPage({ params, searchParams }: { params: Pr
         <CheckinFlow
         token={token}
         initialLang={language}
-        initialStrings={chosen.strings}
         property={{ name: p.name, city: p.city, address: p.address, phone: p.phone, coverImage: p.coverImage, photos: p.photos, languages: p.languages, info: p.info }}
         />
       </>
     );
   }
 
-  const t: Dict = chosen.strings ? inflateGuestDict(language, chosen.strings) : dictFor(language as Language);
+  const t = dictFor(language);
   const property = state.kind === "not_found" ? null : state.property;
   const cover = state.kind === "used" ? "/photos/terrace-night.jpg" : property?.coverImage || "/photos/courtyard-pool.jpg";
   const title =

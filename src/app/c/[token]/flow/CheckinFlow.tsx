@@ -18,9 +18,7 @@ import {
   SCANNABLE_FIELDS,
   submissionSchema,
 } from "@/lib/domain";
-import { WorldLanguageDialog } from "@/components/language-picker";
 import { type Dict, dictFor, DICTIONARIES } from "@/lib/i18n";
-import { type FlatStrings, inflateGuestDict, languageDir, languageInfo } from "@/lib/machine-dict";
 import type { MrzResult } from "@/lib/mrz";
 import { useLiveCamera } from "./LiveCamera";
 import { scanDocument, warmUpScanner } from "./scan";
@@ -123,7 +121,7 @@ type Adult = {
 type Step = "language" | "welcome" | "stay" | "scan" | "scanRead" | "scanFailed" | "review" | "questions" | "companions" | "sign";
 
 type Draft = {
-  lang: string;
+  lang: Language;
   step: Step;
   current: number;
   arrivalDate: string;
@@ -158,7 +156,7 @@ const emptyAdult = (): Adult => ({
 
 const STEP_NUMBER: Partial<Record<Step, number>> = { stay: 1, scan: 2, scanRead: 2, scanFailed: 2, review: 3, questions: 4, companions: 5, sign: 6 };
 
-function initialDraft(lang: string): Draft {
+function initialDraft(lang: Language): Draft {
   const today = todayIso();
   return {
     lang,
@@ -198,37 +196,10 @@ function replayTaps(taps: HTMLButtonElement[]) {
   if (rest.length) requestAnimationFrame(() => replayTaps(rest));
 }
 
-function isBuiltin(code: string): code is Language {
-  return code in DICTIONARIES;
-}
-
-function cachedStrings(code: string): FlatStrings | null {
-  const saved = loadJson<{ strings: FlatStrings; at: number }>(`rp-i18n-guest-${code}`);
-  return saved && saved.at > Date.now() - 7 * 24 * 3600 * 1000 && saved.strings && typeof saved.strings === "object" ? saved.strings : null;
-}
-
-async function fetchStrings(code: string): Promise<FlatStrings | null> {
-  const local = cachedStrings(code);
-  if (local) return local;
-  try {
-    const res = await fetch(`/api/i18n/guest/${code}`, { signal: AbortSignal.timeout(75000) });
-    if (!res.ok) return null;
-    const body = (await res.json()) as { strings?: FlatStrings };
-    if (!body.strings) return null;
-    saveJson(`rp-i18n-guest-${code}`, { strings: body.strings, at: Date.now() });
-    return body.strings;
-  } catch {
-    return null;
-  }
-}
-
-export function CheckinFlow({ token, property, initialLang, initialStrings }: { token: string; property: Property; initialLang: string; initialStrings?: FlatStrings | null }) {
+export function CheckinFlow({ token, property, initialLang }: { token: string; property: Property; initialLang: Language }) {
   const draftKey = `rp-draft-${token}`;
   const doneKey = `rp-done-${token}`;
   const [draft, setDraft] = useState<Draft>(() => initialDraft(initialLang));
-  const [machine, setMachine] = useState<Record<string, FlatStrings>>(() => (initialStrings ? { [initialLang]: initialStrings } : {}));
-  const [langBusy, setLangBusy] = useState<string | null>(null);
-  const [langError, setLangError] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -249,10 +220,10 @@ export function CheckinFlow({ token, property, initialLang, initialStrings }: { 
     early.__rpTapsStop?.();
     delete early.__rpTaps;
     if (savedDone) setDone(savedDone);
-    else if (saved && Array.isArray(saved.adults) && saved.adults.length) setDraft(saved);
+    else if (saved && Array.isArray(saved.adults) && saved.adults.length) setDraft(saved.lang in DICTIONARIES ? saved : { ...saved, lang: initialLang });
     else replayTaps(taps);
     setHydrated(true);
-  }, [draftKey, doneKey]);
+  }, [draftKey, doneKey, initialLang]);
 
   useEffect(() => {
     if (hydrated && !done) saveJson(draftKey, draft);
@@ -281,42 +252,8 @@ export function CheckinFlow({ token, property, initialLang, initialStrings }: { 
   }, [draft]);
 
   const lang = draft.lang;
-  const machineStrings = machine[lang];
-  const t: Dict = useMemo(() => (isBuiltin(lang) ? dictFor(lang) : machineStrings ? inflateGuestDict(lang, machineStrings) : dictFor("en")), [lang, machineStrings]);
+  const t: Dict = useMemo(() => dictFor(lang), [lang]);
 
-  const pickLanguage = useCallback(
-    async (code: string) => {
-      setLangError(false);
-      if (isBuiltin(code) || machine[code]) {
-        setDraft((d) => ({ ...d, lang: code }));
-        return true;
-      }
-      setLangBusy(code);
-      const strings = await fetchStrings(code);
-      setLangBusy(null);
-      if (!strings) {
-        setLangError(true);
-        return false;
-      }
-      setMachine((m) => ({ ...m, [code]: strings }));
-      setDraft((d) => ({ ...d, lang: code }));
-      return true;
-    },
-    [machine],
-  );
-
-  useEffect(() => {
-    if (!hydrated || isBuiltin(lang) || machine[lang] || langBusy) return;
-    let alive = true;
-    fetchStrings(lang).then((strings) => {
-      if (!alive) return;
-      if (strings) setMachine((m) => ({ ...m, [lang]: strings }));
-      else setDraft((d) => ({ ...d, lang: isBuiltin(initialLang) ? initialLang : "fr" }));
-    });
-    return () => {
-      alive = false;
-    };
-  }, [hydrated, lang, machine, langBusy, initialLang]);
   const adult = draft.adults[draft.current] ?? emptyAdult();
   const countries = useMemo(() => countryOptions(t.locale), [t.locale]);
   const languages = property.languages.length ? property.languages : (Object.keys(DICTIONARIES) as Language[]);
@@ -636,36 +573,21 @@ export function CheckinFlow({ token, property, initialLang, initialStrings }: { 
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={t.language.choose}>
-              {[...languages, ...(isBuiltin(lang) ? [] : [lang])].map((l) => (
+              {languages.map((l) => (
                 <button
                   key={l}
                   type="button"
                   role="radio"
                   aria-checked={l === lang}
-                  className={`choice ${languageDir(l) === "rtl" ? "ar" : ""}`}
-                  dir={languageDir(l)}
+                  className={`choice ${l === "ar" ? "ar" : ""}`}
+                  dir={l === "ar" ? "rtl" : "ltr"}
                   lang={l}
-                  onClick={() => pickLanguage(l)}
+                  onClick={() => setDraft((d) => ({ ...d, lang: l }))}
                 >
-                  <span>{isBuiltin(l) ? DICTIONARIES[l].languageName : languageInfo(l).native}</span>
+                  <span>{DICTIONARIES[l].languageName}</span>
                   <span className="radio-dot" />
                 </button>
               ))}
-            </div>
-            <div className="flex flex-col items-start gap-2">
-              <WorldLanguageDialog
-                labels={{ more: t.language.more, title: t.language.allTitle, search: t.language.search, none: t.language.none, close: t.language.close }}
-                current={lang}
-                busy={langBusy}
-                buttonClassName="btn btn-soft"
-                onPick={async (code) => {
-                  const ok = await pickLanguage(code);
-                  if (ok) document.querySelector<HTMLDialogElement>("dialog.lang-dialog[open]")?.close();
-                }}
-              />
-              {langBusy && <span className="text-[13px] muted" role="status">{t.language.translating} {languageInfo(langBusy).native}</span>}
-              {langError && <span className="err-msg" role="alert">{t.language.unavailable}</span>}
-              {!isBuiltin(lang) && <span className="text-xs muted">{t.language.machine}</span>}
             </div>
           </div>
           <div className="g-foot">

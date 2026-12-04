@@ -2,11 +2,11 @@ import Link from "next/link";
 import { GoogleMark, Icon, type IconName } from "@/components/icons";
 import { getAccount, otherSignedInDevices, requireStaff } from "@/lib/auth";
 import { getT } from "@/lib/staff-t";
-import { StaffLanguageChooser } from "@/components/staff-language";
+import { UI_LANGUAGE_NAMES, UI_LANGUAGES } from "@/lib/ui-lang";
 import { googleConfig } from "@/lib/google";
 import { logoutAction } from "../../login/actions";
 import { RenameOrganizationForm } from "../manage-forms";
-import { signOutOthersAction, unlinkGoogleAction } from "./actions";
+import { setLanguageAction, signOutOthersAction, unlinkGoogleAction } from "./actions";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -27,7 +27,7 @@ const MESSAGES: Record<string, { tone: "n-info" | "n-bad"; text: string }> = {
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ google?: string; password?: string; language?: string; devices?: string }> }) {
   const session = await requireStaff();
-  const { t } = await getT();
+  const { t, lang } = await getT();
   const [account, { google, password, language, devices }, otherDevices] = await Promise.all([getAccount(session), searchParams, otherSignedInDevices(session.userId)]);
   const message =
     password === "changed"
@@ -36,8 +36,6 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         ? { tone: "n-info" as const, text: devices === "1" ? t("Signed out 1 other device.") : t("Signed out {n} other devices.", { n: Number(devices) || 0 }) }
         : language === "saved"
         ? { tone: "n-info" as const, text: "Language saved." }
-        : language === "unavailable"
-        ? { tone: "n-warn" as const, text: "That language couldn't be prepared right now. Try again in a minute." }
         : google
           ? MESSAGES[google]
           : undefined;
@@ -143,7 +141,14 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             <section className="card flex flex-col gap-3" data-testid="language-card">
               <h2 className="h2">{t("Language")}</h2>
               <p className="text-[13px] muted">{t("The language of your RiadPass screens. Guests still choose their own.")}</p>
-              <StaffLanguageChooser />
+              <div className="flex flex-wrap gap-2">
+                {UI_LANGUAGES.map((code) => (
+                  <form key={code} action={setLanguageAction}>
+                    <input type="hidden" name="lang" value={code} />
+                    <button className={`btn btn-sm ${code === lang ? "btn-p" : ""}`} aria-pressed={code === lang} lang={code}>{UI_LANGUAGE_NAMES[code]}</button>
+                  </form>
+                ))}
+              </div>
             </section>
             <section className="card flex flex-col gap-3">
               <h2 className="h2">{t("Sign out")}</h2>

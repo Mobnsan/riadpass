@@ -16,7 +16,6 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
-      ...(process.env.CLOUDFLARE_API_TOKEN ? { AI: bindings.ai() } : {}),
       HYPERDRIVE: bindings.hyperdrive({
         id: process.env.HYPERDRIVE_ID ?? "local-development",
         dev: { connectionString: process.env.LOCAL_APP_DATABASE_URL },

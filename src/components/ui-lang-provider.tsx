@@ -1,12 +1,11 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import { DEFAULT_UI_LANG, registerUiStrings, type Translate, translator, type UiLang, uiLocale } from "@/lib/ui-lang";
+import { DEFAULT_UI_LANG, type Translate, translator, type UiLang, uiLocale } from "@/lib/ui-lang";
 
 const UiLangContext = createContext<UiLang>(DEFAULT_UI_LANG);
 
-export function UiLangProvider({ lang, strings, children }: { lang: UiLang; strings?: Record<string, string> | null; children: React.ReactNode }) {
-  registerUiStrings(lang, strings);
+export function UiLangProvider({ lang, children }: { lang: UiLang; children: React.ReactNode }) {
   return <UiLangContext.Provider value={lang}>{children}</UiLangContext.Provider>;
 }
 

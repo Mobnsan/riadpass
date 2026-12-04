@@ -2259,104 +2259,6 @@ a.side-prop:hover {
   }
 }
 
-.lang-dialog {
-  border: 0;
-  padding: 0;
-  margin: auto;
-  width: min(480px, calc(100vw - 24px));
-  max-height: min(640px, calc(100dvh - 24px));
-  border-radius: 22px;
-  background: var(--card);
-  color: var(--ink);
-  box-shadow: 0 24px 60px rgba(27, 29, 23, 0.25);
-}
-.lang-dialog::backdrop {
-  background: rgba(27, 29, 23, 0.45);
-}
-.lang-dialog-inner {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 18px;
-  max-height: min(640px, calc(100dvh - 24px));
-}
-.lang-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border: 1.5px solid var(--line);
-  border-radius: 14px;
-  padding: 0 12px;
-  min-height: 48px;
-  background: var(--paper);
-}
-.lang-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  font-size: 16px;
-  outline: none;
-  min-height: 46px;
-}
-.lang-search:focus-within {
-  border-color: var(--ink);
-}
-.lang-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  flex: 1;
-  min-height: 0;
-  overscroll-behavior: contain;
-}
-.lang-item {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  width: 100%;
-  text-align: start;
-  padding: 12px 10px;
-  min-height: 48px;
-  border: 0;
-  border-bottom: 1px solid var(--line-2);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  border-radius: 10px;
-}
-.lang-item:hover,
-.lang-item:focus-visible {
-  background: var(--paper);
-}
-.lang-item.is-current {
-  background: var(--green-soft);
-}
-.lang-item:disabled {
-  cursor: progress;
-}
-.spinner {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  animation: rp-spin 0.8s linear infinite;
-  align-self: center;
-}
-@keyframes rp-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation-duration: 2.4s;
-  }
-}
-
 .setup-save {
   position: sticky;
   bottom: 12px;
@@ -2446,7 +2348,6 @@ a.side-prop:hover {
 a.card,
 .admin-row,
 .member summary,
-.lang-item,
 .setup-steps a,
 .nav,
 .tbl tbody tr {
@@ -2522,9 +2423,6 @@ a.card,
   .setup-steps a:hover::after {
     opacity: 1;
     transform: none;
-  }
-  .lang-item:not(:disabled):hover {
-    background: var(--green-tint);
   }
   .content p a:not(.btn):hover,
   .note a:not(.btn):hover,
