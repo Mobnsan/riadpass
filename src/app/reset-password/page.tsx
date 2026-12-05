@@ -12,7 +12,7 @@ export default async function ResetPasswordPage() {
   const reset = await readResetToken((await cookies()).get(RESET_COOKIE)?.value);
   if (!reset) redirect("/forgot?google=reset_expired");
   return (
-    <AuthShell mode="login" eyebrow="Verified with Google" title="Choose a new password." intro={`For ${reset.email}. You have 10 minutes.`}>
+    <AuthShell mode="login" eyebrow={reset.how === "email" ? "Verified by email" : "Verified with Google"} title="Choose a new password." intro={`For ${reset.email}. You have 10 minutes.`}>
       <ResetForm />
     </AuthShell>
   );

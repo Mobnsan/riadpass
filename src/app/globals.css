@@ -2689,3 +2689,13 @@ a.card:focus-visible,
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.code-input {
+  font-family: var(--font-mono, ui-monospace, Menlo, Consolas, monospace);
+  font-size: 26px;
+  letter-spacing: 0.4em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  padding-inline-start: 0.4em;
+  height: 56px;
+}

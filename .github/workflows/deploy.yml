@@ -20,6 +20,11 @@ jobs:
       GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       PLATFORM_ADMIN_EMAILS: ${{ secrets.PLATFORM_ADMIN_EMAILS }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+      CF_EMAIL_API_TOKEN: ${{ secrets.CF_EMAIL_API_TOKEN }}
+      CF_EMAIL_ACCOUNT_ID: ${{ secrets.CF_EMAIL_ACCOUNT_ID }}
+      MAIL_FROM: ${{ secrets.MAIL_FROM }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,4 +44,11 @@ jobs:
       - name: Store the platform admin list on the Worker
         if: ${{ env.PLATFORM_ADMIN_EMAILS != '' }}
         run: npx cf workers secrets update PLATFORM_ADMIN_EMAILS --worker riadpass --text "$PLATFORM_ADMIN_EMAILS" --type secret_text --quiet
+      - name: Store the email sending keys on the Worker
+        run: |
+          for name in RESEND_API_KEY BREVO_API_KEY CF_EMAIL_API_TOKEN CF_EMAIL_ACCOUNT_ID MAIL_FROM; do
+            if [ -n "${!name}" ]; then
+              npx cf workers secrets update "$name" --worker riadpass --text "${!name}" --type secret_text --quiet
+            fi
+          done
       - run: npx cf deploy --force

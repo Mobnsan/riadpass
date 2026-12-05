@@ -5,6 +5,8 @@ import { z } from "zod";
 import { rateLimit, signUpWithPassword, startSession } from "@/lib/auth";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-rules";
 import { checkEmail, emailProblem } from "@/lib/email-check";
+import { sendCode } from "@/lib/email-codes";
+import { mailReady } from "@/lib/mailer";
 import { clientIp } from "@/lib/request";
 
 export type SignupState = { error?: string; fields?: Record<string, string>; values?: { name: string; email: string }; suggestion?: string; warned?: string };
@@ -42,5 +44,9 @@ export async function signupAction(_prev: SignupState, form: FormData): Promise<
   const session = await signUpWithPassword(parsed.data.name, parsed.data.email, parsed.data.password);
   if (!session) return { fields: { email: "An account already uses this email. Log in instead." }, values };
   await startSession(session);
+  if (mailReady()) {
+    const sent = await sendCode(session.userId, "verify");
+    redirect(sent.status === "sent" ? "/verify-email?sent=1" : "/verify-email?sent=failed");
+  }
   redirect("/welcome");
 }

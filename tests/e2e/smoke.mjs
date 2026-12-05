@@ -420,6 +420,23 @@ async function googleSignIn(browser) {
   await staff.close();
 }
 
+async function latestCode(email) {
+  const dbUrl = process.env.MIGRATION_DATABASE_URL;
+  if (!dbUrl) return null;
+  const postgres = createRequire(import.meta.url)("postgres");
+  const sql = postgres(dbUrl, { max: 1, onnotice: () => {} });
+  try {
+    for (let i = 0; i < 20; i++) {
+      const [row] = await sql`select subject, body from email_test_outbox where recipient = ${email.toLowerCase()} order by id desc limit 1`;
+      if (row) return { subject: row.subject, body: row.body, code: row.body.match(/\b\d{6}\b/)?.[0] ?? null };
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    return null;
+  } finally {
+    await sql.end();
+  }
+}
+
 async function logout(page) {
   await page.goto(`${BASE}/auth/logout`);
   await page.waitForURL(/\/login/);
@@ -466,7 +483,26 @@ async function accounts(browser) {
   check("sign-up refuses a temporary inbox", await visible(page.getByText("not a temporary inbox")));
   await page.getByLabel("Email").fill(ownerEmail);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(/\/welcome/);
+  await page.waitForURL(/\/(welcome|verify-email)/);
+  if (page.url().includes("/verify-email")) {
+    check("new password account is asked to confirm its email", await visible(page.getByTestId("code-sent")));
+    await noHorizontalScroll(page, "phone verify email");
+    await shot(page, "verify-email");
+    const mail = await latestCode(ownerEmail);
+    check("the code email is written in French", !!mail?.code && mail.subject.startsWith(mail.code) && mail.body.includes("Bonjour Amina"));
+    await page.goto(`${BASE}/app`);
+    check("staff area waits until the email is confirmed", page.url().includes("/verify-email"));
+    await page.getByLabel("6-digit code").fill(mail?.code === "000000" ? "111111" : "000000");
+    await page.getByRole("button", { name: "Confirm my email" }).click();
+    check("a wrong code is refused", await visible(page.getByText("That code isn't right")));
+    await page.getByTestId("code-resend").click();
+    await page.waitForURL(/\/verify-email\?wait=/);
+    check("a new code can't be asked for right away", await visible(page.getByText(/ask for another one in \d+ seconds/)));
+    await page.getByLabel("6-digit code").fill(`${mail?.code.slice(0, 3)} ${mail?.code.slice(3)}`);
+    await page.getByRole("button", { name: "Confirm my email" }).click();
+    await page.waitForURL(/\/welcome/);
+    check("the right code confirms the email", page.url().includes("verified=1"));
+  }
   check("new accounts start in French", await visible(page.getByRole("heading", { name: /Bienvenue, Amina/ })));
   await page.getByRole("button", { name: "English" }).click();
   await page.waitForURL(/\/welcome/);
@@ -765,6 +801,39 @@ async function passwordReset(browser) {
   check("reset logs the person in", await visible(page.getByTestId("reset-done")));
   check("reset pass is used up", (await context.cookies()).every((c) => c.name !== "rp_reset" || !c.value));
   await context.close();
+
+  const codeContext = await browser.newContext({ ...devices["iPhone 13"], locale: "en-GB" });
+  const codePage = await codeContext.newPage();
+  await codePage.goto(`${BASE}/forgot`);
+  if (!(await codePage.getByTestId("reset-code-request").count())) {
+    check("email codes not configured here (skipped)", true);
+    await codeContext.close();
+    return;
+  }
+  await codePage.getByLabel("Your email").fill("nobody-here@e2e.riadpass.test");
+  await codePage.getByRole("button", { name: "Email me a code" }).click();
+  await codePage.waitForURL(/\/forgot\/code/);
+  check("an unknown email gets the same answer", await visible(codePage.getByText("If an account uses")));
+  await codePage.getByLabel("6-digit code").fill("123456");
+  await codePage.getByRole("button", { name: "Continue" }).click();
+  check("any code fails for an unknown email", await visible(codePage.getByText("That code isn't right")));
+  await codePage.goto(`${BASE}/forgot`);
+  await codePage.getByLabel("Your email").fill("Nadia@dar-lalla-fes.test");
+  await codePage.getByRole("button", { name: "Email me a code" }).click();
+  await codePage.waitForURL(/\/forgot\/code/);
+  await noHorizontalScroll(codePage, "phone reset code");
+  const mail = await latestCode("nadia@dar-lalla-fes.test");
+  check("the reset email carries a 6-digit code", !!mail?.code);
+  await codePage.getByLabel("6-digit code").fill(mail?.code ?? "");
+  await codePage.getByRole("button", { name: "Continue" }).click();
+  await codePage.waitForURL(/\/reset-password/);
+  check("a correct code opens the new password step", await visible(codePage.getByText("Verified by email")));
+  await codePage.getByLabel("New password", { exact: true }).fill("riadpass-demo");
+  await codePage.getByLabel("New password again").fill("riadpass-demo");
+  await codePage.getByRole("button", { name: "Save and log in" }).click();
+  await codePage.waitForURL(/\/app\?password=reset/);
+  check("the email code reset logs the person in", await visible(codePage.getByTestId("reset-done")));
+  await codeContext.close();
 }
 
 async function staySignedIn(browser) {

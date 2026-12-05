@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createOrganization } from "@/lib/accounts";
-import { requireUser, updateSession } from "@/lib/auth";
+import { needsEmailVerification, requireUser, updateSession } from "@/lib/auth";
 import { PLAN_CODES } from "@/lib/plans";
 
 export type WelcomeState = { fields?: Record<string, string>; error?: string };
@@ -19,6 +19,7 @@ const schema = z.object({
 
 export async function welcomeAction(_prev: WelcomeState, form: FormData): Promise<WelcomeState> {
   const user = await requireUser();
+  if (await needsEmailVerification(user)) redirect("/verify-email");
   if (user.orgId) redirect("/app");
   const parsed = schema.safeParse(Object.fromEntries(form));
   if (!parsed.success) {

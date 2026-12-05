@@ -3,6 +3,8 @@ import Link from "next/link";
 import { AuthShell } from "@/components/auth-shell";
 import { GoogleMark, Icon } from "@/components/icons";
 import { googleConfig } from "@/lib/google";
+import { mailReady } from "@/lib/mailer";
+import { EmailCodeForm } from "./EmailCodeForm";
 
 export const metadata: Metadata = { title: "Reset your password" };
 export const dynamic = "force-dynamic";
@@ -16,18 +18,27 @@ const NOTICES: Record<string, string> = {
   reset_expired: "Your reset session ran out. Verify with Google again.",
 };
 
-export default async function ForgotPage({ searchParams }: { searchParams: Promise<{ google?: string }> }) {
-  const { google } = await searchParams;
-  const notice = google ? NOTICES[google] : undefined;
+export default async function ForgotPage({ searchParams }: { searchParams: Promise<{ google?: string; code?: string }> }) {
+  const { google, code } = await searchParams;
+  const notice = google ? NOTICES[google] : code === "expired" ? "Your code session ran out. Ask for a new code." : undefined;
   const googleReady = googleConfig() !== null;
+  const emailReady = mailReady();
   return (
     <AuthShell mode="login" eyebrow="Forgot your password" title="Let's get you back in." intro="Choose the option that matches your account.">
       <div className="auth-card">
         {notice && <div className="note n-bad" role="alert" data-testid="forgot-notice"><Icon name="alert" />{notice}</div>}
 
+        {emailReady && (
+          <section className="card flex flex-col gap-3">
+            <h2 className="h2 text-[17px]">Get a code by email</h2>
+            <p className="text-[13.5px] muted">We email you a 6-digit code. Type it here, then choose a new password.</p>
+            <EmailCodeForm />
+          </section>
+        )}
+
         <section className="card flex flex-col gap-3">
-          <h2 className="h2 text-[17px]">Your email is a Gmail or Google address</h2>
-          <p className="text-[13.5px] muted">Prove it&apos;s you with Google, then choose a new password. Nothing is sent by email.</p>
+          <h2 className="h2 text-[17px]">{emailReady ? "Or use Google" : "Your email is a Gmail or Google address"}</h2>
+          <p className="text-[13.5px] muted">{emailReady ? "If your email is a Gmail or Google address, prove it's you with Google instead." : "Prove it's you with Google, then choose a new password. Nothing is sent by email."}</p>
           {googleReady ? (
             <a href="/auth/google?mode=reset" className="btn btn-lg btn-block" data-testid="google-reset"><GoogleMark />Verify with Google</a>
           ) : (
@@ -41,7 +52,7 @@ export default async function ForgotPage({ searchParams }: { searchParams: Promi
         </section>
 
         <section className="card flex flex-col gap-2">
-          <h2 className="h2 text-[17px]">You&apos;re a manager without a Google address</h2>
+          <h2 className="h2 text-[17px]">{emailReady ? "Your email no longer works" : "You're a manager without a Google address"}</h2>
           <p className="text-[13.5px] muted">Contact RiadPass support. After checking it&apos;s really you, we&apos;ll give you a temporary password.</p>
         </section>
 

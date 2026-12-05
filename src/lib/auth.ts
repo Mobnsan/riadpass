@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { query, withOrg } from "./db";
+import { mailReady } from "./mailer";
 import type { GoogleIdentity } from "./google";
 import { DEFAULT_UI_LANG, isUiLang, type UiLang } from "./ui-lang";
 export { MIN_PASSWORD_LENGTH } from "./auth-rules";
@@ -175,8 +176,16 @@ export function staffFromUser(user: UserContext | null): StaffSession | null {
   };
 }
 
+export const VERIFY_SKIP_COOKIE = "rp_verify_later";
+
+export async function needsEmailVerification(user: UserContext): Promise<boolean> {
+  if (user.emailVerified || user.role !== "manager" || !user.hasPassword || !mailReady()) return false;
+  return (await cookies()).get(VERIFY_SKIP_COOKIE)?.value !== user.userId;
+}
+
 export async function requireStaff(options: { allowPasswordChange?: boolean } = {}): Promise<StaffSession> {
   const user = await requireUser();
+  if (await needsEmailVerification(user)) redirect("/verify-email");
   if (!user.orgId) redirect(user.platformAdmin ? "/admin" : "/welcome");
   if (user.suspended) redirect("/suspended");
   if (user.mustChangePassword && !options.allowPasswordChange) redirect("/app/password");
@@ -392,10 +401,17 @@ export function resetCookieOptions(maxAge = RESET_SECONDS) {
   return { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge };
 }
 
-export async function createResetToken(email: string): Promise<string | null> {
+export async function findUserForReset(email: string): Promise<string | null> {
+  const [row] = await query((sql) => sql<{ user_id: string }[]>`select * from find_user_for_reset(${email.trim().toLowerCase()})`);
+  return row?.user_id ?? null;
+}
+
+export type ResetPass = { userId: string; email: string; how: "google" | "email" };
+
+export async function createResetToken(email: string, how: ResetPass["how"] = "google"): Promise<string | null> {
   const [row] = await query((sql) => sql<{ user_id: string }[]>`select * from find_user_for_reset(${email})`);
   if (!row) return null;
-  return new SignJWT({ purpose: "reset", email: email.toLowerCase() })
+  return new SignJWT({ purpose: "reset", email: email.toLowerCase(), how })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(row.user_id)
     .setIssuedAt()
@@ -403,22 +419,22 @@ export async function createResetToken(email: string): Promise<string | null> {
     .sign(secret());
 }
 
-export async function readResetToken(token: string | undefined): Promise<{ userId: string; email: string } | null> {
+export async function readResetToken(token: string | undefined): Promise<ResetPass | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
     if (payload.purpose !== "reset" || typeof payload.sub !== "string" || typeof payload.email !== "string") return null;
-    return { userId: payload.sub, email: payload.email };
+    return { userId: payload.sub, email: payload.email, how: payload.how === "email" ? "email" : "google" };
   } catch {
     return null;
   }
 }
 
-export async function completePasswordReset(reset: { userId: string; email: string }, password: string): Promise<TokenSession | null> {
+export async function completePasswordReset(reset: ResetPass, password: string): Promise<TokenSession | null> {
   const hash = await hashPassword(password);
   const [row] = await query(
     (sql) => sql<{ user_id: string; organization_id: string | null; role: Role; name: string }[]>`
-      select * from reset_password(${reset.userId}, ${reset.email}, ${hash})`,
+      select * from reset_password(${reset.userId}, ${reset.email}, ${hash}, ${reset.how})`,
   );
   if (!row) return null;
   return { userId: row.user_id, orgId: row.organization_id, propertyId: null, role: row.role, name: row.name };

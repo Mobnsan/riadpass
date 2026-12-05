@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/icons";
-import { requireUser } from "@/lib/auth";
+import { needsEmailVerification, requireUser } from "@/lib/auth";
 import { logoutAction } from "../login/actions";
 import { UiLangProvider } from "@/components/ui-lang-provider";
 import { translator, uiDir, UI_LANGUAGE_NAMES, UI_LANGUAGES } from "@/lib/ui-lang";
@@ -14,6 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default async function WelcomePage() {
   const user = await requireUser();
+  if (await needsEmailVerification(user)) redirect("/verify-email");
   if (user.orgId) redirect("/app");
   const t = translator(user.uiLang);
   return (
