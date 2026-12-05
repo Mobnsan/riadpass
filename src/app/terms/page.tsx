@@ -30,8 +30,8 @@ export default function TermsPage() {
           ),
         },
         {
-          title: "Cancelling and refunds",
-          body: <p>You can stop a paid plan at any time; it will not be renewed. The details, including when you get money back, are in the <Link href="/refunds">refund policy</Link>.</p>,
+          title: "Cancelling",
+          body: <p>You can stop a paid plan at any time; it stays active until the end of the period you paid for and is not renewed. Payments are not refundable. See the <Link href="/refunds">refund policy</Link>.</p>,
         },
         {
           title: "Your responsibilities",
