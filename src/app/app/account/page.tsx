@@ -6,7 +6,7 @@ import { UI_LANGUAGE_NAMES, UI_LANGUAGES } from "@/lib/ui-lang";
 import { googleConfig } from "@/lib/google";
 import { logoutAction } from "../../login/actions";
 import { RenameOrganizationForm } from "../manage-forms";
-import { setLanguageAction, signOutOthersAction, unlinkGoogleAction } from "./actions";
+import { deleteAccountAction, setLanguageAction, signOutOthersAction, unlinkGoogleAction } from "./actions";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -25,10 +25,10 @@ const MESSAGES: Record<string, { tone: "n-info" | "n-bad"; text: string }> = {
   unlink_blocked: { tone: "n-bad", text: "Set a password before disconnecting Google, or you won't be able to log in." },
 };
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ google?: string; password?: string; language?: string; devices?: string }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ google?: string; password?: string; language?: string; devices?: string; delete?: string }> }) {
   const session = await requireStaff();
   const { t, lang } = await getT();
-  const [account, { google, password, language, devices }, otherDevices] = await Promise.all([getAccount(session), searchParams, otherSignedInDevices(session.userId)]);
+  const [account, { google, password, language, devices, delete: deleteResult }, otherDevices] = await Promise.all([getAccount(session), searchParams, otherSignedInDevices(session.userId)]);
   const message =
     password === "changed"
       ? { tone: "n-info" as const, text: "Your password has been changed." }
@@ -170,6 +170,25 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                   </form>
                 )}
               </div>
+            </section>
+            <section className="card flex flex-col gap-3" id="delete-account" data-testid="delete-account">
+              <h2 className="h2">{t("Delete account")}</h2>
+              {session.role === "manager" ? (
+                <>
+                  <p className="text-[13px] muted">{t("This deletes {business} for good: every property, guest form, staff account and log. It can't be undone. Download any STDN files you still need first.", { business: session.orgName })}</p>
+                  {deleteResult === "confirm" && <div className="note n-bad" role="alert"><Icon name="alert" />{t("The name didn't match. Nothing was deleted.")}</div>}
+                  <form action={deleteAccountAction} className="flex flex-col gap-2">
+                    <label className="label" htmlFor="delete-confirm">{t("Type {business} to confirm", { business: session.orgName })}</label>
+                    <input id="delete-confirm" name="confirm" className="input" autoComplete="off" required />
+                    <button className="btn btn-bad self-start"><Icon name="trash" className="ico-s" />{t("Delete the business account")}</button>
+                  </form>
+                </>
+              ) : (
+                <p className="text-[13px] muted">
+                  {t("Your manager can remove your account. You can also ask us to delete your data.")}{" "}
+                  <Link href="/contact?topic=deletion">{t("Contact RiadPass")}</Link>
+                </p>
+              )}
             </section>
           </div>
         </div>

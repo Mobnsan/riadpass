@@ -25,6 +25,7 @@ export function SignupForm({ googleEnabled, notice }: { googleEnabled: boolean; 
             <GoogleMark />
             Sign up with Google
           </a>
+          <p className="-mt-1 text-[12.5px] muted">By signing up with Google you confirm you&apos;re 18 or older and accept the <Link href="/terms" target="_blank">terms</Link> and <Link href="/privacy" target="_blank">privacy policy</Link>.</p>
           <GoogleDivider label="or with your email" />
         </>
       )}
@@ -36,7 +37,7 @@ export function SignupForm({ googleEnabled, notice }: { googleEnabled: boolean; 
       <label className="flex items-start gap-2.5 text-[13.5px]">
         <input type="checkbox" name="terms" className="mt-1 h-4 w-4 flex-none accent-[var(--green)]" />
         <span>
-          I accept the <Link href="/terms" target="_blank">terms of service</Link> and the <Link href="/privacy" target="_blank">privacy policy</Link>.
+          I&apos;m 18 or older and I accept the <Link href="/terms" target="_blank">terms of service</Link> and the <Link href="/privacy" target="_blank">privacy policy</Link>.
         </span>
       </label>
       {err("terms") && <span className="err-msg -mt-2">{err("terms")}</span>}

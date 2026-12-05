@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { NoticePage } from "@/components/notice-page";
 import { requireUser } from "@/lib/auth";
@@ -14,6 +15,7 @@ export default async function SuspendedPage() {
     <NoticePage icon="lock" title={t("This account is suspended")} logoutLabel={t("Log out")}>
       <p>{t("{org} can't use RiadPass at the moment, and online check-in is paused for its properties. No data has been deleted.", { org: user.orgName ?? "" })}</p>
       <p>{user.role === "manager" ? t("Contact RiadPass support to restore access.") : t("Please ask your manager.")}</p>
+      {user.role === "manager" && <Link href="/contact?topic=billing" className="btn btn-sm">{t("Contact RiadPass")}</Link>}
     </NoticePage>
   );
 }

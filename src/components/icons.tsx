@@ -73,11 +73,11 @@ export function LogoMark({ variant = "green", className = "h-8 w-8" }: { variant
 
 export function Logo({ variant = "green", className = "", withText = true }: { variant?: "green" | "light"; className?: string; withText?: boolean }) {
   return (
-    <span className={`inline-flex items-center gap-[9px] text-[19px] font-semibold tracking-[-0.03em] ${className}`} aria-label="RiadPass">
+    <span className={`inline-flex items-center gap-[9px] text-[19px] font-semibold tracking-[-0.03em] ${className}`} role="img" aria-label="RiadPass">
       <LogoMark variant={variant} />
       {withText && (
         <span aria-hidden="true" style={{ color: variant === "green" ? "var(--ink)" : "#fff" }}>
-          Riad<span style={{ color: variant === "green" ? "#B08A43" : "#E3C27E" }}>Pass</span>
+          Riad<span style={{ color: variant === "green" ? "#86662A" : "#E3C27E" }}>Pass</span>
         </span>
       )}
     </span>

@@ -1,5 +1,35 @@
 import type { Metadata, Viewport } from "next";
+import { CookieNotice } from "@/components/cookie-notice";
 import { Interactions } from "@/components/interactions";
+import "@fontsource/poppins/latin-400.css";
+import "@fontsource/poppins/latin-ext-400.css";
+import "@fontsource/poppins/latin-500.css";
+import "@fontsource/poppins/latin-ext-500.css";
+import "@fontsource/poppins/latin-600.css";
+import "@fontsource/poppins/latin-ext-600.css";
+import "@fontsource/poppins/latin-700.css";
+import "@fontsource/poppins/latin-ext-700.css";
+import "@fontsource/jost/latin-300.css";
+import "@fontsource/jost/latin-ext-300.css";
+import "@fontsource/jost/latin-400.css";
+import "@fontsource/jost/latin-ext-400.css";
+import "@fontsource/jost/latin-500.css";
+import "@fontsource/jost/latin-ext-500.css";
+import "@fontsource/jost/latin-600.css";
+import "@fontsource/jost/latin-ext-600.css";
+import "@fontsource/cormorant-garamond/latin-500.css";
+import "@fontsource/cormorant-garamond/latin-ext-500.css";
+import "@fontsource/cormorant-garamond/latin-600.css";
+import "@fontsource/cormorant-garamond/latin-ext-600.css";
+import "@fontsource/cormorant-garamond/latin-500-italic.css";
+import "@fontsource/cormorant-garamond/latin-ext-500-italic.css";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "@fontsource/ibm-plex-mono/latin-ext-400.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
+import "@fontsource/ibm-plex-mono/latin-ext-500.css";
+import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
+import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,17 +48,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Jost:wght@300;400;500;600&family=Poppins:wght@400;500;600;700&display=swap"
-        />
-      </head>
       <body>
         {children}
         <Interactions />
+        <CookieNotice />
       </body>
     </html>
   );

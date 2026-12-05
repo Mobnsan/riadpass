@@ -54,6 +54,7 @@ export default async function ForgotPage({ searchParams }: { searchParams: Promi
         <section className="card flex flex-col gap-2">
           <h2 className="h2 text-[17px]">{emailReady ? "Your email no longer works" : "You're a manager without a Google address"}</h2>
           <p className="text-[13.5px] muted">Contact RiadPass support. After checking it&apos;s really you, we&apos;ll give you a temporary password.</p>
+          <Link href="/contact?topic=question" className="btn btn-sm self-start">Contact support</Link>
         </section>
 
         <Link href="/login" className="btn btn-block">Back to log in</Link>

@@ -2,7 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { requireStaff, requireUser, setUiLanguage, signOutOtherDevices, unlinkGoogle } from "@/lib/auth";
+import { endSession, requireStaff, requireUser, setUiLanguage, signOutOtherDevices, unlinkGoogle } from "@/lib/auth";
+import { deleteOwnAccount } from "@/lib/privacy";
 import { isUiLang } from "@/lib/ui-lang";
 
 export async function unlinkGoogleAction() {
@@ -23,4 +24,13 @@ export async function signOutOthersAction() {
   const user = await requireUser();
   const count = await signOutOtherDevices(user);
   redirect(`/app/account?devices=${count}`);
+}
+
+export async function deleteAccountAction(form: FormData) {
+  const session = await requireStaff();
+  if (session.role !== "manager") redirect("/app/account?delete=not_manager");
+  const result = await deleteOwnAccount(session.userId, String(form.get("confirm") ?? "").slice(0, 200));
+  if (result !== "deleted") redirect(`/app/account?delete=${result}#delete-account`);
+  await endSession();
+  redirect("/login?deleted=1");
 }

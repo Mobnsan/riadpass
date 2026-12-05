@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { PlanPrice } from "@/components/plans";
 import { getBilling } from "@/lib/accounts";
@@ -74,6 +75,7 @@ export default async function PlanPage() {
                   ? t("Card payment is coming soon. To keep {plan} after your trial, contact RiadPass and we'll activate it for you ({price} MAD per month, bank transfer accepted).", { plan: t(plan.name), price: plan.monthlyPriceMad })
                   : t("Card payment is coming soon. To keep {plan} now, contact RiadPass and we'll activate it for you ({price} MAD per month, bank transfer accepted).", { plan: t(plan.name), price: plan.monthlyPriceMad })}
               </span>
+              <Link href="/contact?topic=billing" className="btn btn-sm">{t("Contact RiadPass")}</Link>
             </div>
           )}
         </section>

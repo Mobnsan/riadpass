@@ -8,7 +8,7 @@ const COPY: Record<Lang, Record<CodePurpose, { subject: string; lead: string }> 
     hello: "Bonjour {name},",
     expires: "Ce code expire dans {minutes} minutes. Ne le partagez avec personne : l’équipe RiadPass ne vous le demandera jamais.",
     ignore: "Si vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail. Votre compte reste protégé.",
-    noReply: "E-mail automatique, merci de ne pas y répondre.",
+    noReply: "E-mail automatique envoyé parce qu’un code a été demandé pour cette adresse. Nous n’envoyons jamais de publicité.",
   },
   en: {
     verify: { subject: "{code} is your RiadPass code", lead: "Here is your code to confirm your email address:" },
@@ -16,7 +16,7 @@ const COPY: Record<Lang, Record<CodePurpose, { subject: string; lead: string }> 
     hello: "Hello {name},",
     expires: "This code expires in {minutes} minutes. Don’t share it with anyone: the RiadPass team will never ask for it.",
     ignore: "If you didn’t ask for this, ignore this email. Your account is still safe.",
-    noReply: "Automatic email, please don’t reply.",
+    noReply: "Automatic email, sent because a code was requested for this address. We never send advertising.",
   },
   ar: {
     verify: { subject: "{code} هو رمز RiadPass الخاص بك", lead: "هذا هو رمز تأكيد بريدك الإلكتروني:" },
@@ -24,7 +24,7 @@ const COPY: Record<Lang, Record<CodePurpose, { subject: string; lead: string }> 
     hello: "مرحبًا {name}،",
     expires: "تنتهي صلاحية هذا الرمز بعد {minutes} دقائق. لا تشاركه مع أحد: فريق RiadPass لن يطلبه منك أبدًا.",
     ignore: "إذا لم تطلب هذا، تجاهل هذه الرسالة. حسابك ما زال محميًا.",
-    noReply: "رسالة تلقائية، يرجى عدم الرد عليها.",
+    noReply: "رسالة تلقائية أُرسلت لأن رمزًا طُلب لهذا العنوان. لا نرسل أي إعلانات أبدًا.",
   },
 };
 

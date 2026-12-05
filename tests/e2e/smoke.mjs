@@ -889,6 +889,100 @@ async function staySignedIn(browser) {
   await context.close();
 }
 
+async function deleteAccount(browser) {
+  console.log("Deleting a business account");
+  const stamp = Date.now().toString(36);
+  const email = `leaving-${stamp}@e2e.riadpass.test`;
+  const business = `Leaving Stays ${stamp}`;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "en-GB" });
+  const page = await context.newPage();
+  await page.goto(`${BASE}/signup`);
+  await page.getByLabel("Your name").fill("Leila Test");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill("a-strong-pass-123");
+  await page.getByLabel("Password again").fill("a-strong-pass-123");
+  await page.locator('input[name="terms"]').check();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.waitForURL(/\/(welcome|verify-email)/);
+  if (page.url().includes("/verify-email")) {
+    const mail = await latestCode(email);
+    await page.getByLabel("6-digit code").fill(mail?.code ?? "");
+    await page.getByRole("button", { name: "Confirm my email" }).click();
+    await page.waitForURL(/\/welcome/);
+  }
+  await page.getByRole("button", { name: "English" }).click();
+  await page.getByLabel("Business name").waitFor();
+  await page.getByLabel("Business name").fill(business);
+  await page.getByLabel("Property name").fill("Riad Leaving");
+  await page.getByLabel("City").fill("Fes");
+  await page.locator('.plan-card[data-plan="free"]').click();
+  await page.getByRole("button", { name: /Start using RiadPass/ }).click();
+  await page.waitForURL(/\/app\?welcome=1/);
+  await page.goto(`${BASE}/app/account`);
+  const danger = page.getByTestId("delete-account");
+  await danger.getByLabel(/Type .* to confirm/).fill("Not the name");
+  await danger.getByRole("button", { name: "Delete the business account" }).click();
+  await page.waitForURL(/delete=confirm/);
+  check("deleting the account needs the exact business name", await visible(page.getByText("The name didn't match")));
+  await page.getByTestId("delete-account").getByLabel(/Type .* to confirm/).fill(business.toUpperCase());
+  await page.getByTestId("delete-account").getByRole("button", { name: "Delete the business account" }).click();
+  await page.waitForURL(/\/login\?deleted=1/);
+  check("a manager can delete the business account", await visible(page.getByTestId("account-deleted")));
+  await page.goto(`${BASE}/app`);
+  check("the deleted account is signed out", page.url().includes("/login"));
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill("a-strong-pass-123");
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  check("the deleted account can't log in again", await visible(page.getByText("Wrong email or password.")));
+  await context.close();
+}
+
+async function legalAndContact(browser) {
+  console.log("Legal pages, cookies and contact");
+  const context = await browser.newContext({ ...devices["iPhone 13"], locale: "en-GB", cookieNotice: true });
+  const page = await context.newPage();
+  await page.goto(`${BASE}/`);
+  check("the cookie notice is shown once", await visible(page.getByTestId("cookie-notice")));
+  await page.getByTestId("cookie-notice").getByRole("button", { name: "OK" }).click();
+  await page.reload();
+  await page.waitForTimeout(500);
+  check("closing the cookie notice is remembered", (await page.getByTestId("cookie-notice").count()) === 0);
+  for (const [path, heading] of [["/privacy", "Privacy policy"], ["/terms", "Terms of service"], ["/refunds", "Refund policy"], ["/cookies", "Cookie policy"], ["/legal", "Legal notice"], ["/contact", "Contact RiadPass"]]) {
+    await page.goto(`${BASE}${path}`);
+    check(`${path} opens`, await visible(page.getByRole("heading", { level: 1, name: heading })));
+    await noHorizontalScroll(page, `phone ${path}`);
+  }
+  await page.goto(`${BASE}/`);
+  const footer = page.locator("footer");
+  for (const label of ["Privacy", "Terms", "Refunds", "Cookies", "Legal notice", "Contact"]) check(`home footer links to ${label}`, (await footer.getByRole("link", { name: label, exact: true }).count()) === 1);
+  await page.goto(`${BASE}/contact?topic=deletion`);
+  check("the contact form opens on the right topic", (await page.getByLabel("Topic").inputValue()) === "deletion");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await page.locator(".err-msg").first().waitFor();
+  check("the contact form explains what is missing", (await page.locator(".err-msg").count()) >= 3);
+  await page.getByLabel("Your name").fill("Guest Test");
+  await page.getByLabel("Your email").fill("guest-test@e2e.riadpass.test");
+  await page.getByLabel("Message").fill("Please delete my guest form from last month.");
+  await page.getByRole("button", { name: "Send message" }).click();
+  check("a data request can be sent", await visible(page.getByTestId("contact-sent")));
+  await context.close();
+
+  const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+  const desktop = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const ap = await desktop.newPage();
+  for (const path of ["/", "/login", "/signup", "/forgot", "/privacy", "/cookies", "/contact", "/legal"]) {
+    await ap.goto(`${BASE}${path}`);
+    await ap.waitForTimeout(1500);
+    await ap.addScriptTag({ path: axePath });
+    const result = await ap.evaluate(async () => {
+      const r = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa"] } });
+      return r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
+    });
+    check(`${path} has no WCAG A/AA problems`, result.length === 0, result.join("\n"));
+  }
+  await desktop.close();
+}
+
 async function publicPages(browser) {
   console.log("Public pages");
   for (const [vp, label] of [[{ width: 390, height: 844 }, "phone"], [{ width: 1280, height: 900 }, "desktop"]]) {
@@ -914,8 +1008,10 @@ async function publicPages(browser) {
 const browser = await chromium.launch();
 const consoleErrors = [];
 const originalNewContext = browser.newContext.bind(browser);
-browser.newContext = async (opts) => {
-  const ctx = await originalNewContext(opts);
+browser.newContext = async (opts = {}) => {
+  const { cookieNotice, ...rest } = opts;
+  const ctx = await originalNewContext(rest);
+  if (!cookieNotice) await ctx.addInitScript(() => { try { localStorage.setItem("rp_cookie_notice", "1"); } catch {} });
   ctx.on("page", (pg) => {
     pg.on("console", (m) => m.type() === "error" && consoleErrors.push(`${pg.url()} :: ${m.text().slice(0, 300)}`));
     pg.on("pageerror", (e) => consoleErrors.push(`${pg.url()} :: ${e.message.slice(0, 300)}`));
@@ -944,6 +1040,8 @@ try {
   await passwordReset(browser);
   await staySignedIn(browser);
   await publicPages(browser);
+  await deleteAccount(browser);
+  await legalAndContact(browser);
 } catch (err) {
   failures.push(String(err?.stack ?? err));
   console.error(err);

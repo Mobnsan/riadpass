@@ -5,6 +5,8 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { resetPasswordAsAdmin, updateOrganization } from "@/lib/admin";
 import { PLAN_CODES } from "@/lib/plans";
+import { setSupportRequestDone } from "@/lib/privacy";
+import { redirect } from "next/navigation";
 
 export type AdminState = { ok?: string; error?: string; password?: string };
 
@@ -43,4 +45,11 @@ export async function adminResetPasswordAction(_prev: AdminState, form: FormData
   if (!id.success) return { error: "Unknown person." };
   const password = await resetPasswordAsAdmin(admin.email, id.data);
   return password ? { ok: "Reset", password } : { error: "This person no longer exists." };
+}
+
+export async function setRequestDoneAction(form: FormData) {
+  const admin = await requireAdmin();
+  const id = z.string().uuid().safeParse(form.get("id"));
+  if (id.success) await setSupportRequestDone(admin.email, id.data, form.get("done") === "1");
+  redirect("/admin/requests");
 }

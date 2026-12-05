@@ -3,6 +3,7 @@ import { Icon } from "@/components/icons";
 import { EmptyState, GuestAvatar, GuestCard, StatusPill } from "@/components/staff";
 import { groupLabel, SOURCE_LABEL } from "@/lib/staff-labels";
 import { requireStaff } from "@/lib/auth";
+import { maybePurgeExpiredData } from "@/lib/privacy";
 import { countryName } from "@/lib/countries";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { DOC_LABEL } from "@/lib/staff-labels";
@@ -44,6 +45,7 @@ function greeting(t: Translate): string {
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ password?: string; welcome?: string }> }) {
   const flags = await searchParams;
   const session = await requireStaff();
+  await maybePurgeExpiredData();
   const [overview, activity, { t, locale, lang }, setup] = await Promise.all([getTodayOverview(session), recentActivity(session), getT(), propertySetupProgress(session)]);
   const firstName = session.name.split(" ")[0];
   const arrivingReady = overview.arriving.filter((g) => g.status !== "to_review").length;

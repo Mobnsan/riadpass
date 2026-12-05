@@ -6,8 +6,8 @@
   --card: #ffffff;
   --ink: #1b1d17;
   --ink-2: #4a4c44;
-  --muted: #75776e;
-  --faint: #9a9c93;
+  --muted: #64665d;
+  --faint: #6c6e65;
   --line: #e6e4de;
   --line-2: #f1f0eb;
   --fill: #efeee9;
@@ -1261,7 +1261,7 @@ div.plan-card {
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(213, 226, 217, 0.55);
+  color: rgba(213, 226, 217, 0.85);
 }
 .side-prop .ico {
   color: #d5e2d9;
@@ -1615,7 +1615,7 @@ a.side-prop:hover {
   color: #e3c27e;
 }
 .au-eyebrow-dark {
-  color: #a5813a;
+  color: #86662a;
 }
 .au-headline {
   font-size: 30px;
@@ -2698,4 +2698,83 @@ a.card:focus-visible,
   font-variant-numeric: tabular-nums;
   padding-inline-start: 0.4em;
   height: 56px;
+}
+
+.legal-body {
+  color: #3a3c35;
+}
+.legal-body p + p,
+.legal-body p + ul,
+.legal-body ul + p {
+  margin-top: 0.6em;
+}
+.legal-body a,
+.legal-link {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.legal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.legal-table th,
+.legal-table td {
+  text-align: start;
+  vertical-align: top;
+  padding: 10px 12px 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.legal-table th {
+  color: var(--ink);
+  font-weight: 600;
+}
+.legal-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.cookie-notice {
+  position: fixed;
+  inset-inline: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 440px;
+  padding: 12px 12px 12px 16px;
+  border-radius: 18px;
+  background: var(--ink);
+  color: #f2f1ed;
+  font-size: 13px;
+  line-height: 1.45;
+  box-shadow: 0 12px 32px rgba(27, 29, 23, 0.25);
+}
+.cookie-notice p {
+  flex: 1;
+  min-width: 0;
+}
+.cookie-notice a {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.cookie-notice .btn {
+  flex: none;
+  min-width: 56px;
+}
+@media print {
+  .cookie-notice {
+    display: none;
+  }
+}
+
+.auth-card label a,
+.auth-card p a,
+.legal-body li a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LEGAL_LINKS } from "@/components/legal";
 import { Icon, Logo } from "@/components/icons";
 import { PlanPrice } from "@/components/plans";
 import { PLANS, TRIAL_DAYS } from "@/lib/plans";
@@ -62,7 +63,7 @@ export default function HomePage() {
             <p className="opacity-80">The ID is read on the guest&apos;s own phone. Only the fields of the official form and the signature are saved, and each riad only ever sees its own guests.</p>
           </div>
           <div className="grid min-w-0 flex-[1_1_300px] grid-cols-2 gap-3">
-            {[["0", "ID photos stored"], ["1 yr", "then deleted"], ["4", "guest languages"], ["100%", "of actions logged"]].map(([v, l]) => (
+            {[["0", "ID photos stored"], ["1 yr", "then deleted"], ["4", "guest languages"], ["1", "click for the STDN file"]].map(([v, l]) => (
               <div key={l} className="rounded-[22px] bg-white/10 p-4"><div className="text-[28px] font-semibold">{v}</div><div className="text-[13px] opacity-80">{l}</div></div>
             ))}
           </div>
@@ -95,7 +96,7 @@ export default function HomePage() {
       <footer className="mt-10 rounded-t-[32px] bg-[var(--ink)] py-10 text-[13.5px] text-[#B5B7AE]">
         <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-5 px-4 sm:px-6">
           <Logo variant="light" className="text-white" />
-          <div className="flex gap-6"><Link href="/privacy" style={{ color: "#F2F1ED" }}>Privacy</Link><Link href="/terms" style={{ color: "#F2F1ED" }}>Terms</Link><Link href="/login" style={{ color: "#F2F1ED" }}>Log in</Link></div>
+          <nav aria-label="Legal" className="flex flex-wrap gap-x-6 gap-y-2">{LEGAL_LINKS.map((l) => <Link key={l.href} href={l.href} style={{ color: "#F2F1ED" }}>{l.label}</Link>)}<Link href="/login" style={{ color: "#F2F1ED" }}>Log in</Link></nav>
           <span>Made in Marrakech</span>
         </div>
       </footer>
