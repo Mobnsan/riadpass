@@ -12,6 +12,7 @@ export default function TermsPage() {
       intro="The rules for accommodation providers and their staff using RiadPass."
       updated="5 December 2026"
       sections={[
+        { title: "Who we are", body: "RiadPass is an independent project run by a small team of friends in Marrakech, Morocco. It is not a registered company yet. In these terms, “we” means that team." },
         { title: "The service", body: "RiadPass lets hotels, riads, guest houses and furnished rentals in Morocco collect their guests' official individual guest forms online, review them, and prepare their declarations to the authorities (the STDN file and printable police bulletins)." },
         {
           title: "Who can use it",

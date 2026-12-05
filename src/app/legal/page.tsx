@@ -17,20 +17,25 @@ export default function LegalNoticePage() {
   return (
     <LegalPage
       title="Legal notice"
-      intro="Who publishes RiadPass, who hosts it, and how to reach us."
+      intro="Who runs RiadPass, who hosts it, and how to reach us."
       updated="5 December 2026"
       sections={[
         {
-          title: "Publisher",
+          title: "Who runs RiadPass",
           body: (
-            <dl className="grid grid-cols-[minmax(0,auto)_1fr] gap-x-6 gap-y-1.5">
-              {owner.map(([k, v]) => (
-                <div key={k} className="contents">
-                  <dt className="font-medium text-[var(--ink)]">{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-            </dl>
+            <>
+              <p>RiadPass is an independent project built by a small team of friends based in {BUSINESS.city}, {BUSINESS.country}. It is not a registered company yet. If it becomes one, its legal name, address and registration numbers will be published here.</p>
+              {owner.length > 2 && (
+                <dl className="mt-3 grid grid-cols-[minmax(0,auto)_1fr] gap-x-6 gap-y-1.5">
+                  {owner.map(([k, v]) => (
+                    <div key={k} className="contents">
+                      <dt className="font-medium text-[var(--ink)]">{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </>
           ),
         },
         { title: "Contact", body: <p>Write to us with the <Link href="/contact">contact form</Link>. It reaches the RiadPass team directly, and we answer by email.</p> },
