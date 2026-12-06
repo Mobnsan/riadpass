@@ -5,6 +5,7 @@ import { getBilling, propertyState } from "@/lib/accounts";
 import { requireStaff } from "@/lib/auth";
 import { formatDay } from "@/lib/dates";
 import { propertyLimitText } from "@/lib/plans";
+import { openSupportRequestCount } from "@/lib/privacy";
 import { getPropertySummary } from "@/lib/staff";
 import { UiLangProvider } from "@/components/ui-lang-provider";
 import { translator, uiDir, uiLocale } from "@/lib/ui-lang";
@@ -23,6 +24,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     propertyState(session.propertyId),
     session.role === "manager" ? getBilling(session) : Promise.resolve(null),
   ]);
+  const openMessages = session.platformAdmin ? await openSupportRequestCount() : 0;
   const cover = property.coverImage || "/photos/courtyard-pool.jpg";
   const manager = session.role === "manager";
   const canSwitch = manager || session.propertyCount > 1;
@@ -61,6 +63,13 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           <div className="side-prop">{propertyCard}</div>
         )}
         <NavLinks toReview={property.toReview} manager={manager} multiProperty={session.propertyCount > 1} />
+        {session.platformAdmin && (
+          <Link href="/admin/requests" className="side-admin" data-testid="admin-messages-link">
+            <Icon name="mail" className="ico-s" />
+            <span className="flex-1">Contact messages</span>
+            {openMessages > 0 && <i>{openMessages}</i>}
+          </Link>
+        )}
         <div className="me">
           <Link href="/app/account" className="flex min-w-0 flex-1 items-center gap-[inherit] no-underline" style={{ color: "inherit" }} aria-label={t("Your account")}>
             <span className="av">{initialsText}</span>

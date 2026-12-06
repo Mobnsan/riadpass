@@ -78,3 +78,7 @@ export async function maybePurgeExpiredData(): Promise<void> {
     console.error("retention purge failed", error);
   }
 }
+
+export async function openSupportRequestCount(): Promise<number> {
+  return (await listSupportRequests()).filter((r) => r.status === "open").length;
+}
