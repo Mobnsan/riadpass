@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { currentUser, issueSessionCookies, linkFacebook, REFRESH_COOKIE, secret, signInWithFacebook, signUpWithFacebook, type TokenSession } from "@/lib/auth";
+import { currentUser, issueSessionCookies, linkFacebook, REFRESH_COOKIE, secret, signInWithFacebook, socialConflictKind, signUpWithFacebook, type TokenSession } from "@/lib/auth";
 import { FACEBOOK_COOKIE, facebookConfig, facebookCookieOptions, type FacebookIdentity, facebookIdentity } from "@/lib/facebook";
 import { googleRedirectOrigin, relayTarget } from "@/lib/forwarded";
 import { type FlowMode, openFlow } from "@/lib/google";
@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
   if (created.kind === "email_taken") {
     const raced = await signInWithFacebook(identity);
     if (raced) return signedIn(request, origin, raced, "/app", flow.remember);
-    return fail("email_taken", "/login");
+    return fail(await socialConflictKind(identity.email ?? ""), "/login");
   }
   return signedIn(request, origin, created.session, "/welcome");
 }

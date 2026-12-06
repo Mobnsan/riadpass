@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createResetToken, currentUser, issueSessionCookies, RESET_COOKIE, REFRESH_COOKIE, resetCookieOptions, linkGoogle, secret, signInWithGoogle, signUpWithGoogle, type TokenSession } from "@/lib/auth";
+import { createResetToken, currentUser, issueSessionCookies, RESET_COOKIE, REFRESH_COOKIE, resetCookieOptions, linkGoogle, secret, signInWithGoogle, socialConflictKind, signUpWithGoogle, type TokenSession } from "@/lib/auth";
 import { exchangeCode, FLOW_COOKIE, flowCookieOptions, type FlowMode, type GoogleIdentity, googleConfig, openFlow, verifyGoogleIdToken } from "@/lib/google";
 import { googleRedirectOrigin, relayTarget } from "@/lib/forwarded";
 import { appOrigin } from "@/lib/url";
@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
   if (created.kind === "email_taken") {
     const raced = await signInWithGoogle(identity);
     if (raced) return signedIn(request, origin, raced, "/app", flow.remember);
-    return fail("email_taken");
+    return fail(await socialConflictKind(identity.email ?? ""));
   }
   return signedIn(request, origin, created.session, "/welcome");
 }

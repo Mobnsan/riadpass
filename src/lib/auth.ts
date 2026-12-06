@@ -392,6 +392,11 @@ export async function signInWithGoogle(identity: GoogleIdentity): Promise<TokenS
   return { userId: user.user_id, orgId: user.organization_id, propertyId: null, role: user.role, name: user.name };
 }
 
+export async function socialConflictKind(email: string): Promise<"staff_account" | "unverified" | "email_taken"> {
+  const [row] = await query((sql) => sql<{ kind: string | null }[]>`select social_conflict_kind(${email}) as kind`);
+  return row?.kind === "staff_account" || row?.kind === "unverified" ? row.kind : "email_taken";
+}
+
 export type GoogleSignup = { kind: "created"; session: TokenSession } | { kind: "email_taken" };
 
 export async function signUpWithGoogle(identity: GoogleIdentity): Promise<GoogleSignup> {
