@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LegalPage } from "@/components/legal";
-import { SUBPROCESSORS } from "@/lib/business";
+import { BUSINESS, SUBPROCESSORS } from "@/lib/business";
 
 export const metadata = { title: "Privacy policy" };
 
@@ -16,7 +16,7 @@ export default function PrivacyPage() {
           body: (
             <>
               <p>For guest forms, the riad, hotel or guest house you stay at is the data controller: it is the one the law obliges to record its guests. RiadPass is its processor and handles the forms only on its instructions.</p>
-              <p>For staff accounts, visits to this website and messages sent to us, the RiadPass team is responsible. RiadPass is run by a small group of friends in Marrakech and is not a registered company yet; see the <Link href="/legal">legal notice</Link>. You can reach us through the <Link href="/contact">contact form</Link>.</p>
+              <p>For staff accounts, visits to this website and messages sent to us, {BUSINESS.legalName}, the team that runs RiadPass in Marrakech, is responsible; see the <Link href="/legal">legal notice</Link>. You can reach us through the <Link href="/contact">contact form</Link>.</p>
             </>
           ),
         },

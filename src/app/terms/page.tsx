@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LegalPage } from "@/components/legal";
+import { BUSINESS } from "@/lib/business";
 import { PLANS, TRIAL_DAYS } from "@/lib/plans";
 
 export const metadata = { title: "Terms of service" };
@@ -10,9 +11,9 @@ export default function TermsPage() {
     <LegalPage
       title="Terms of service"
       intro="The rules for accommodation providers and their staff using RiadPass."
-      updated="5 December 2026"
+      updated="6 December 2026"
       sections={[
-        { title: "Who we are", body: "RiadPass is an independent project run by a small team of friends in Marrakech, Morocco. It is not a registered company yet. In these terms, “we” means that team." },
+        { title: "Who we are", body: `RiadPass is built and run by ${BUSINESS.legalName}, a small team in Marrakech, Morocco. In these terms, “we” means ${BUSINESS.legalName}.` },
         { title: "The service", body: "RiadPass lets hotels, riads, guest houses and furnished rentals in Morocco collect their guests' official individual guest forms online, review them, and prepare their declarations to the authorities (the STDN file and printable police bulletins)." },
         {
           title: "Who can use it",

@@ -25,7 +25,7 @@ export default function LegalNoticePage() {
           title: "Who runs RiadPass",
           body: (
             <>
-              <p>RiadPass is an independent project built by a small team of friends based in {BUSINESS.city}, {BUSINESS.country}. It is not a registered company yet. If it becomes one, its legal name, address and registration numbers will be published here.</p>
+              <p>RiadPass is built and published by {BUSINESS.legalName}, a small team based in {BUSINESS.city}, {BUSINESS.country}. Its address and registration numbers will be published here once available.</p>
               {owner.length > 2 && (
                 <dl className="mt-3 grid grid-cols-[minmax(0,auto)_1fr] gap-x-6 gap-y-1.5">
                   {owner.map(([k, v]) => (

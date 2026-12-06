@@ -99,7 +99,7 @@ export default async function SharePage() {
                 {t("One code for everyone. Each scan opens a new private form, and every QR form waits for your check.")}{" "}
                 {links.qrFormsThisWeek === 1 ? t("1 form this week.") : t("{n} forms this week.", { n: links.qrFormsThisWeek })}
               </p>
-              <ReplaceQrButton />
+              {session.role === "manager" ? <ReplaceQrButton /> : <p className="text-xs muted">{t("Only a manager can replace the QR code.")}</p>}
             </section>
           </aside>
         </div>

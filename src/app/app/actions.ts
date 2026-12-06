@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireStaff } from "@/lib/auth";
+import { requireManager, requireStaff } from "@/lib/auth";
 import { translator } from "@/lib/ui-lang";
 import { COUNTRY_CODES } from "@/lib/countries";
 import { DOCUMENT_TYPES, isAdultOn, isRealDate, MAX_STAY_NIGHTS, nightsBetweenIso } from "@/lib/domain";
@@ -133,7 +133,7 @@ export async function revokeLinkAction(form: FormData) {
 }
 
 export async function regenerateQrAction() {
-  const session = await requireStaff();
+  const session = await requireManager();
   if (!(await propertyIsOpen(session.propertyId))) return;
   await regeneratePublicQr(session);
   revalidatePath("/app/share");

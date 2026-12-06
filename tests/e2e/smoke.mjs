@@ -969,7 +969,7 @@ async function deleteAccount(browser) {
     await page.getByRole("button", { name: "Confirm my email" }).click();
     await page.waitForURL(/\/welcome/);
   }
-  await page.getByRole("button", { name: "English" }).click();
+  if (!(await page.getByLabel("Business name").isVisible())) await page.getByRole("button", { name: "English" }).click();
   await page.getByLabel("Business name").waitFor();
   await page.getByLabel("Business name").fill(business);
   await page.getByLabel("Property name").fill("Riad Leaving");

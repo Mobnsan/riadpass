@@ -2,7 +2,7 @@ export const BUSINESS = {
   brand: "RiadPass",
   country: "Morocco",
   city: "Marrakech",
-  legalName: process.env.NEXT_PUBLIC_BUSINESS_LEGAL_NAME ?? "",
+  legalName: process.env.NEXT_PUBLIC_BUSINESS_LEGAL_NAME ?? "fromza web agency",
   address: process.env.NEXT_PUBLIC_BUSINESS_ADDRESS ?? "",
   registration: process.env.NEXT_PUBLIC_BUSINESS_REGISTRATION ?? "",
   email: process.env.NEXT_PUBLIC_BUSINESS_EMAIL ?? "",
