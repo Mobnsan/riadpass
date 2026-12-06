@@ -65,6 +65,10 @@ export async function GET(request: NextRequest) {
 
   const created = await signUpWithFacebook(identity);
   if (created.kind === "no_email") return fail("no_email", "/signup");
-  if (created.kind === "email_taken") return fail("email_taken", "/login");
+  if (created.kind === "email_taken") {
+    const raced = await signInWithFacebook(identity);
+    if (raced) return signedIn(request, origin, raced, "/app", flow.remember);
+    return fail("email_taken", "/login");
+  }
   return signedIn(request, origin, created.session, "/welcome");
 }

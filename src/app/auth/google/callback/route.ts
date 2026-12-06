@@ -72,6 +72,10 @@ export async function GET(request: NextRequest) {
   if (existing) return signedIn(request, origin, existing, "/app", flow.remember);
 
   const created = await signUpWithGoogle(identity);
-  if (created.kind === "email_taken") return fail("email_taken");
+  if (created.kind === "email_taken") {
+    const raced = await signInWithGoogle(identity);
+    if (raced) return signedIn(request, origin, raced, "/app", flow.remember);
+    return fail("email_taken");
+  }
   return signedIn(request, origin, created.session, "/welcome");
 }
