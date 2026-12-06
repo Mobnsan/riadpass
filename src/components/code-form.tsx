@@ -18,6 +18,11 @@ export function CodeForm({ action, submit, testId }: { action: (prev: CodeState,
           autoComplete="one-time-code"
           pattern="[0-9]*"
           maxLength={7}
+          onInput={(e) => {
+            const el = e.currentTarget;
+            const digits = el.value.replace(/[^0-9]/g, "").slice(0, 6);
+            if (digits !== el.value) el.value = digits;
+          }}
           placeholder="000000"
           dir="ltr"
           aria-invalid={!!state.error}

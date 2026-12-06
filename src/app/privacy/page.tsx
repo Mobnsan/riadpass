@@ -9,7 +9,7 @@ export default function PrivacyPage() {
     <LegalPage
       title="Privacy policy"
       intro="What RiadPass stores, why, who can see it, how long we keep it, and how to use your rights under Moroccan Law 09-08 and, for European visitors, the GDPR."
-      updated="5 December 2026"
+      updated="6 December 2026"
       sections={[
         {
           title: "Who is responsible",
@@ -42,8 +42,9 @@ export default function PrivacyPage() {
         {
           title: "Staff accounts",
           body: [
-            "We store the person's name, email address, role, interface language, which properties they can open, and either a password (stored only as a one-way bcrypt hash) or a link to their Google account.",
+            "We store the person's name, email address, role, interface language, which properties they can open, and either a password (stored only as a one-way bcrypt hash) or a link to their Google or Facebook account.",
             "With Google sign-in, RiadPass receives only the Google account ID, name and email address, and whether Google has verified that email. We ask for nothing else: no contacts, files, calendar or other Google data. This information is used only to sign the person in, and is never sold, shared for advertising, or used to train AI models. A manager can disconnect Google on their account page, and anyone can remove RiadPass's access at myaccount.google.com.",
+            "With Facebook login, RiadPass receives only the Facebook account ID, name and email address. We ask for nothing else: no friends, posts or photos. It is used only to sign the person in. A manager can disconnect Facebook on their account page, and anyone can remove RiadPass in their Facebook settings under Apps and websites.",
             "For security we keep a log of important actions in each account (for example who confirmed or changed a guest form), and a record of signed-in devices so people can sign them out.",
           ],
         },
@@ -83,7 +84,7 @@ export default function PrivacyPage() {
         {
           title: "Cookies",
           body: (
-            <p>RiadPass uses only the cookies it needs to work, such as keeping staff signed in. There are no advertising or tracking cookies. The full list is on the <Link href="/cookies">cookie policy</Link>.</p>
+            <p>RiadPass uses only the cookies it needs to work, such as keeping staff signed in. There are no advertising or tracking cookies. Read more in the <Link href="/cookies">cookie policy</Link>.</p>
           ),
         },
         {

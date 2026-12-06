@@ -1,6 +1,6 @@
 import "server-only";
 import type { StaffSession } from "./auth";
-import { query, type Tx, withProperty } from "./db";
+import { query, type Tx, withOrg, withProperty } from "./db";
 import { addDays, todayIso, toIsoDate } from "./dates";
 import type { GuestStatus } from "./domain";
 import { newLinkToken } from "./tokens";
@@ -72,6 +72,10 @@ const GUEST_SELECT = (tx: Tx) => tx`
          g.document_type, g.document_number, g.arrival_date, g.departure_date, g.source, g.created_at,
          s.adults as group_adults, s.children_under_18 as group_children, s.reference_code
   from guests g left join checkin_sessions s on s.id = g.session_id`;
+
+function withStaffNames<T>(session: StaffSession, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  return withOrg(session.orgId, fn, session.propertyId);
+}
 
 export async function audit(tx: Tx, session: StaffSession, action: string, targetType: string, targetId: string, detail: object = {}) {
   await tx`
@@ -148,7 +152,7 @@ export type GuestDetail = GuestRow & {
 
 export async function getGuest(session: StaffSession, id: string): Promise<GuestDetail | null> {
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
-  return withProperty(session.propertyId, async (tx) => {
+  return withStaffNames(session, async (tx) => {
     const [base] = await tx<RawGuest[]>`${GUEST_SELECT(tx)} where g.id = ${id}`;
     if (!base) return null;
     const [extra] = await tx<
@@ -318,7 +322,7 @@ function mapLink(l: RawLink): LinkRow {
 }
 
 export async function listLinks(session: StaffSession) {
-  return withProperty(session.propertyId, async (tx) => {
+  return withStaffNames(session, async (tx) => {
     const personal = (await tx<RawLink[]>`
       select l.*, u.name as created_by_name from checkin_links l left join users u on u.id = l.created_by
       where l.type = 'personal' order by l.created_at desc limit 30`).map(mapLink);
@@ -373,11 +377,11 @@ export async function regeneratePublicQr(session: StaffSession) {
 }
 
 export async function recentActivity(session: StaffSession, limit = 8) {
-  return withProperty(session.propertyId, async (tx) => {
+  return withStaffNames(session, async (tx) => {
     const rows = await tx<{ action: string; detail: Record<string, unknown>; created_at: Date; user_name: string | null; target_id: string }[]>`
       select a.action, a.detail, a.created_at, u.name as user_name, a.target_id
       from audit_log a left join users u on u.id = a.user_id
-      where a.action in ('form_submitted', 'form_confirmed', 'form_rejected', 'link_created', 'qr_regenerated')
+      where a.property_id = ${session.propertyId} and a.action in ('form_submitted', 'form_confirmed', 'form_rejected', 'link_created', 'qr_regenerated')
       order by a.created_at desc limit ${limit}`;
     return rows.map((r) => ({ ...r, created_at: r.created_at.toISOString() }));
   });

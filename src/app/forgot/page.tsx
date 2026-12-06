@@ -29,14 +29,14 @@ export default async function ForgotPage({ searchParams }: { searchParams: Promi
         {notice && <div className="note n-bad" role="alert" data-testid="forgot-notice"><Icon name="alert" />{notice}</div>}
 
         <section className="card flex flex-col gap-2">
-          <h2 className="h2 text-[17px]">You&apos;re a manager</h2>
-          <p className="text-[13.5px] muted">Managers don&apos;t need a password. Go back and press <b>Continue with Google</b> or <b>Continue with Facebook</b>, with the account you signed up with.</p>
+          <h2 className="h2 text-[17px]">You signed up with Google or Facebook</h2>
+          <p className="text-[13.5px] muted">You don&apos;t need a password. Go back and press <b>Continue with Google</b> or <b>Continue with Facebook</b>, with the account you signed up with.</p>
           <Link href="/login" className="btn btn-sm self-start">Back to log in</Link>
         </section>
 
         {emailReady && (
           <section className="card flex flex-col gap-3">
-            <h2 className="h2 text-[17px]">Get a code by email</h2>
+            <h2 className="h2 text-[17px]">You signed up with an email and password</h2>
             <p className="text-[13.5px] muted">We email you a 6-digit code. Type it here, then choose a new password.</p>
             <EmailCodeForm />
           </section>

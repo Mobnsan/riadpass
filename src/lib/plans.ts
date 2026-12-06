@@ -42,7 +42,7 @@ export const PLANS: Plan[] = [
     name: "Scale",
     maxProperties: null,
     monthlyPriceMad: 499,
-    tagline: "No limit on properties",
+    tagline: "For large groups and chains",
     features: ["Unlimited properties", "Unlimited guest forms", "Help setting up", "Everything in Pro"],
   },
 ];

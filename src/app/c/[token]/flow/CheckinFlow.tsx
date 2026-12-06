@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { countryOptions } from "@/lib/countries";
+import { whatsappNumber } from "@/lib/phone";
 import { addDays, formatDate, nightsBetween, todayIso } from "@/lib/dates";
 import {
   DOCUMENT_TYPES,
@@ -62,7 +63,7 @@ function AboutCard({ t, info }: { t: Dict; info: GuestInfo }) {
 }
 
 function ArrivalCard({ t, info, phone }: { t: Dict; info: GuestInfo; phone: string }) {
-  const wa = info.whatsapp.replace(/[^0-9]/g, "");
+  const wa = whatsappNumber(info.whatsapp);
   const times = info.checkInFrom || info.checkOutUntil;
   const wifi = info.wifiName || info.wifiPassword;
   const contact = wa || info.email || info.website || phone;
@@ -627,7 +628,7 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
               ))}
             </div>
             {property.info && <AboutCard t={t} info={property.info} />}
-            <a className="text-[13px] font-medium" href="/privacy" target="_blank" rel="noreferrer">Law 09-08 · CNDP</a>
+            <a className="text-[13px] font-medium" href="/privacy" target="_blank" rel="noreferrer">{{ fr: "Loi 09-08 · CNDP", es: "Ley 09-08 · CNDP", ar: "القانون 09-08 · CNDP" }[t.locale.slice(0, 2)] ?? "Law 09-08 · CNDP"}</a>
           </div>
           <div className="g-foot">
             <button type="button" className="btn btn-p btn-lg btn-block" onClick={() => go("stay")}>{t.welcome.start}</button>
@@ -644,7 +645,7 @@ export function CheckinFlow({ token, property, initialLang }: { token: string; p
           <h1 className="title">{t.stay.title}</h1>
           <div className="card-tight flex items-center gap-3">
             <img className="thumb" src={cover} alt="" />
-            <div className="min-w-0"><div className="font-medium">{property.name}</div><div className="text-xs muted">{[property.address, property.city].filter(Boolean).join(" · ")}</div></div>
+            <div className="min-w-0"><div className="font-medium">{property.name}</div><div className="text-xs muted">{[property.address, property.city].filter(Boolean).map((part, i) => <span key={i}>{i > 0 && " · "}<bdi>{part}</bdi></span>)}</div></div>
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             <div className="field"><label className="field">

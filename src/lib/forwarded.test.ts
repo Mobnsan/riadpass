@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CANONICAL_ORIGIN, googleRedirectOrigin, relayState, relayTarget, trustedForwardedHost } from "./forwarded";
+import { CANONICAL_ORIGIN, googleRedirectOrigin, relayState, relayTarget, ipFromHeaders, trustedForwardedHost } from "./forwarded";
 
 describe("trustedForwardedHost", () => {
   it("accepts only the RiadPass custom domain", () => {
@@ -29,5 +29,22 @@ describe("Google sign-in relay", () => {
     expect(relayTarget("abc")).toBeNull();
     expect(relayTarget("evil.example~abc")).toBeNull();
     expect(relayTarget(null)).toBeNull();
+  });
+});
+
+describe("ipFromHeaders", () => {
+  const h = (values: Record<string, string>) => new Headers(values);
+  it("uses the connecting address for direct visitors", () => {
+    expect(ipFromHeaders(h({ "cf-connecting-ip": "41.250.1.2", "x-real-ip": "1.1.1.1" }))).toBe("41.250.1.2");
+  });
+  it("uses the visitor address passed on by the trusted forwarder", () => {
+    expect(ipFromHeaders(h({ "cf-connecting-ip": "2a06:98c0:3600::103", "cf-worker": "fromza.com", "x-real-ip": "41.250.1.2" }))).toBe("41.250.1.2");
+    expect(ipFromHeaders(h({ "cf-connecting-ip": "2a06:98c0:3600::103", "cf-worker": "fromza.com", "x-forwarded-for": "41.250.1.2, 2a06:98c0:3600::103" }))).toBe("41.250.1.2");
+  });
+  it("ignores forwarded addresses from any other worker", () => {
+    expect(ipFromHeaders(h({ "cf-connecting-ip": "2a06:98c0:3600::103", "cf-worker": "evil.example", "x-real-ip": "41.250.1.2" }))).toBe("2a06:98c0:3600::103");
+  });
+  it("ignores values that are not addresses", () => {
+    expect(ipFromHeaders(h({ "cf-connecting-ip": "2a06:98c0:3600::103", "cf-worker": "fromza.com", "x-real-ip": "hello" }))).toBe("2a06:98c0:3600::103");
   });
 });

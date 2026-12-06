@@ -13,12 +13,13 @@ export default function LegalNoticePage() {
     ["CNDP declaration", BUSINESS.cndp],
     ["Based in", `${BUSINESS.city}, ${BUSINESS.country}`],
     ["Email", BUSINESS.email],
+    ["Phone", BUSINESS.phone],
   ].filter(([, v]) => v);
   return (
     <LegalPage
       title="Legal notice"
       intro="Who runs RiadPass, who hosts it, and how to reach us."
-      updated="5 December 2026"
+      updated="6 December 2026"
       sections={[
         {
           title: "Who runs RiadPass",

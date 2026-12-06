@@ -162,7 +162,7 @@ export function PropertySettingsForm({ values }: { values: SettingsValues }) {
               </label>
             ))}
           </div>
-          {err("languages") ? <span className="err-msg">{err("languages")}</span> : <span className="hint">{t("Guests can also pick any other language from the full list.")}</span>}
+          {err("languages") ? <span className="err-msg">{err("languages")}</span> : <span className="hint">{t("Guests choose one of these languages on their form.")}</span>}
         </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field name="linkExpiryDays" label={t("Personal links stay open (days)")} type="number" min={1} max={90} defaultValue={values.linkExpiryDays} error={err("linkExpiryDays")} />
@@ -213,7 +213,7 @@ export function SecretCard({ name, email, password, loginUrl, intro }: { name: s
   const message = t("Hello {name}, your RiadPass login:\n{url}\nEmail: {email}\nTemporary password: {password}\nYou'll choose your own password after logging in.", { name: name.split(" ")[0], url: loginUrl, email, password });
   return (
     <div className="card flex flex-col gap-3" style={{ background: "var(--ink)", color: "#fff" }} data-testid="temp-password">
-      <p className="text-[14px] text-[#DADBD4]">{intro}</p>
+      <p className="text-[14px] text-[#DADBD4] [overflow-wrap:anywhere]">{intro}</p>
       <div className="mono rounded-[14px] bg-white/10 px-4 py-3 text-[20px] tracking-[0.06em]" data-testid="temp-password-value">{password}</div>
       <p className="text-[12.5px] text-[#B5B7AE]">{t("Shown only once. They must choose their own password when they first log in.")}</p>
       <div className="flex flex-wrap gap-2">
@@ -265,7 +265,7 @@ export function AddMemberForm({ properties, loginUrl, defaultProperty }: { prope
         <SecretCard name={state.name ?? ""} email={state.email} password={state.password} loginUrl={loginUrl} intro={t("{name} can now log in with {email} and this temporary password:", { name: state.name ?? "", email: state.email })} />
       )}
       <form onSubmit={action} className="flex flex-col gap-4" noValidate key={state.password ?? "form"}>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4">
           <Field name="name" label={t("Name")} placeholder={t("e.g. Salma Idrissi")} error={err("name")} />
           <Field name="email" label={t("Email")} type="email" placeholder={t("They log in with this")} error={err("email")} />
         </div>

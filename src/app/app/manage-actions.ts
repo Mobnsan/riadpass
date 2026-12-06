@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { looksLikePhone } from "@/lib/phone";
 import { AMENITIES, PROPERTY_KINDS } from "@/lib/property-setup";
 import {
   addProperty,
@@ -16,7 +17,7 @@ import {
   updatePropertySettings,
 } from "@/lib/accounts";
 import { changePassword, checkPassword, currentLoginIsPersistent, loadUserContext, requireManager, requireStaff, startSession, updateSession } from "@/lib/auth";
-import { MIN_PASSWORD_LENGTH } from "@/lib/auth-rules";
+import { isWeakPassword, MIN_PASSWORD_LENGTH } from "@/lib/auth-rules";
 import { LANGUAGES } from "@/lib/domain";
 import { deletePhoto, movePhoto, setCoverPhoto } from "@/lib/photos";
 import { PLAN_CODES } from "@/lib/plans";
@@ -49,7 +50,7 @@ const propertySchema = z.object({
   name: z.string().trim().min(2, "Enter the property name").max(120),
   city: z.string().trim().min(2, "Enter the city").max(80),
   address: z.string().trim().max(200),
-  phone: z.string().trim().max(40),
+  phone: z.string().trim().max(40).refine(looksLikePhone, "Enter a valid phone number"),
 });
 
 export async function addPropertyAction(_prev: FormState, form: FormData): Promise<FormState> {
@@ -195,6 +196,7 @@ export async function changePasswordAction(_prev: FormState, form: FormData): Pr
   }
   if (next.length < MIN_PASSWORD_LENGTH) fields.password = t("Use at least {n} characters", { n: MIN_PASSWORD_LENGTH });
   else if (next.length > 200) fields.password = t("Too long");
+  else if (isWeakPassword(next, [session.name, session.email])) fields.password = t("This password is too easy to guess. Use a longer mix of words, numbers or symbols.");
   else if (session.mustChangePassword && session.hasPassword && (await checkPassword(session.userId, session.orgId, next))) {
     fields.password = t("Choose a new password, not the temporary one.");
   }

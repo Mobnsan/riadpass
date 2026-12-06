@@ -20,6 +20,8 @@ export default async function PlanPage() {
   const billing = await getBilling(session);
   const { plan, effective, status } = billing;
   const trialUsed = !!billing.trialEndsAt;
+  const trialRunning = !!billing.trialEndsAt && billing.trialEndsAt.getTime() > Date.now();
+  const trialUntil = billing.trialEndsAt ? long(billing.trialEndsAt) : "";
 
   const statusLine = {
     free: t("Free for good. Upgrade when you add more properties."),
@@ -31,7 +33,7 @@ export default async function PlanPage() {
   const note: Record<string, string | null> = {};
   for (const p of PLANS) {
     note[p.code] =
-      p.code === plan.code ? t("Your plan") : p.monthlyPriceMad === 0 ? t("Free for good") : trialUsed ? t("Activated after payment") : t("{n}-day free trial", { n: TRIAL_DAYS });
+      p.code === plan.code ? t("Your plan") : p.monthlyPriceMad === 0 ? t("Free for good") : trialRunning ? t("Free trial until {date}", { date: trialUntil }) : trialUsed ? t("Activated after payment") : t("{n}-day free trial", { n: TRIAL_DAYS });
   }
 
   return (
@@ -84,7 +86,7 @@ export default async function PlanPage() {
           <h2 className="h2">{t("Change plan")}</h2>
           <p className="text-[14px] muted">
             {t("Every plan includes unlimited guest forms.")}{" "}
-            {trialUsed ? t("Your free trial has been used, so paid plans start once they're activated.") : t("Paid plans start with a {n}-day free trial.", { n: TRIAL_DAYS })}{" "}
+            {trialRunning ? t("Your free trial covers every paid plan until {date}.", { date: trialUntil }) : trialUsed ? t("Your free trial has been used, so paid plans start once they're activated.") : t("Paid plans start with a {n}-day free trial.", { n: TRIAL_DAYS })}{" "}
             {t("If you move to a plan with fewer properties, online check-in pauses at the newest extra properties; nothing is deleted.")}
           </p>
           <ChoosePlanForm current={plan.code} note={note} />

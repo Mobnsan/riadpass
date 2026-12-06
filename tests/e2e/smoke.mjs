@@ -503,7 +503,7 @@ async function accounts(browser) {
   const ownerEmail = `owner-${stamp}@e2e.riadpass.test`;
   const deskEmail = `desk-${stamp}@e2e.riadpass.test`;
   const business = `E2E Stays ${stamp}`;
-  const context = await browser.newContext({ ...devices["iPhone 13"], locale: "en-GB" });
+  const context = await browser.newContext({ ...devices["iPhone 13"], locale: "fr-FR" });
   const page = await context.newPage();
 
   await page.goto(`${BASE}/login`);
@@ -544,7 +544,7 @@ async function accounts(browser) {
     await noHorizontalScroll(page, "phone verify email");
     await shot(page, "verify-email");
     const mail = await latestCode(ownerEmail);
-    check("the code email is written in French", !!mail?.code && mail.subject.startsWith(mail.code) && mail.body.includes("Bonjour Amina"));
+    check("a French browser gets the code email in French", !!mail?.code && mail.subject.startsWith(mail.code) && mail.body.includes("Bonjour Amina"));
     await page.goto(`${BASE}/app`);
     check("staff area waits until the email is confirmed", page.url().includes("/verify-email"));
     await page.getByLabel("6-digit code").fill(mail?.code === "000000" ? "111111" : "000000");
@@ -558,7 +558,7 @@ async function accounts(browser) {
     await page.waitForURL(/\/welcome/);
     check("the right code confirms the email", page.url().includes("verified=1"));
   }
-  check("new accounts start in French", await visible(page.getByRole("heading", { name: /Bienvenue, Amina/ })));
+  check("a French browser starts the account in French", await visible(page.getByRole("heading", { name: /Bienvenue, Amina/ })));
   await page.getByRole("button", { name: "English" }).click();
   await page.waitForURL(/\/welcome/);
   check("new manager lands on the welcome step", await visible(page.getByRole("heading", { name: /Welcome, Amina/ })));
@@ -849,6 +849,10 @@ async function passwordReset(browser) {
   await page.getByLabel("New password again").fill("short");
   await page.getByRole("button", { name: "Save and log in" }).click();
   check("reset rejects a short password", await visible(page.getByText("Use at least 10 characters")));
+  await page.getByLabel("New password", { exact: true }).fill("password123");
+  await page.getByLabel("New password again").fill("password123");
+  await page.getByRole("button", { name: "Save and log in" }).click();
+  check("reset rejects a password that is too easy to guess", await visible(page.getByText("too easy to guess")));
   await page.getByLabel("New password", { exact: true }).fill("riadpass-demo");
   await page.getByLabel("New password again").fill("riadpass-demo");
   await page.getByRole("button", { name: "Save and log in" }).click();

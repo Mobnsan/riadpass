@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { passwordSignupEnabled, rateLimit, signUpWithPassword, startSession } from "@/lib/auth";
-import { MIN_PASSWORD_LENGTH } from "@/lib/auth-rules";
+import { isWeakPassword, MIN_PASSWORD_LENGTH } from "@/lib/auth-rules";
 import { checkEmail, emailProblem } from "@/lib/email-check";
 import { sendCode } from "@/lib/email-codes";
 import { mailReady } from "@/lib/mailer";
@@ -27,6 +27,7 @@ export async function signupAction(_prev: SignupState, form: FormData): Promise<
   const fields: Record<string, string> = {};
   if (!parsed.success) for (const issue of parsed.error.issues) fields[String(issue.path[0])] ??= issue.message;
   if (raw.password && raw.confirm !== raw.password) fields.confirm = "The two passwords are different";
+  if (parsed.success && isWeakPassword(parsed.data.password, [parsed.data.name, parsed.data.email])) fields.password = "This password is too easy to guess. Use a longer mix of words, numbers or symbols.";
   if (!parsed.success || Object.keys(fields).length) return { fields, values };
 
   const verdict = await checkEmail(parsed.data.email, { allowTypo: raw.email_warned === parsed.data.email });

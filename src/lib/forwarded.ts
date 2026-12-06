@@ -22,3 +22,17 @@ export function relayTarget(state: string | null): string | null {
   const at = state.indexOf(RELAY_SEPARATOR);
   return at > 0 ? trustedForwardedHost(state.slice(0, at)) : null;
 }
+
+export const TRUSTED_WORKER_ZONES = ["fromza.com"] as const;
+
+function looksLikeIp(value: string): boolean {
+  return /^[0-9.]{7,15}$/.test(value) || (/^[0-9a-f:]{2,39}$/i.test(value) && value.includes(":"));
+}
+
+export function ipFromHeaders(h: { get(name: string): string | null }): string {
+  const direct = h.get("cf-connecting-ip")?.trim() || h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip")?.trim() || "unknown";
+  const zone = h.get("cf-worker")?.trim().toLowerCase();
+  if (!zone || !(TRUSTED_WORKER_ZONES as readonly string[]).includes(zone)) return direct;
+  const forwarded = h.get("x-real-ip")?.trim() || h.get("x-forwarded-for")?.split(",")[0]?.trim() || "";
+  return looksLikeIp(forwarded) ? forwarded.toLowerCase() : direct;
+}

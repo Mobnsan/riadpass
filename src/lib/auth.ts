@@ -1,7 +1,7 @@
 import "server-only";
 import bcrypt from "bcryptjs";
 import { jwtVerify, SignJWT } from "jose";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { query, withOrg } from "./db";
@@ -263,6 +263,19 @@ export async function clearRateLimit(key: string): Promise<void> {
   await query((sql) => sql`select clear_rate_limit(${key})`);
 }
 
+export function preferredUiLang(acceptLanguage: string | null | undefined): UiLang {
+  for (const part of (acceptLanguage ?? "").split(",")) {
+    const code = part.trim().slice(0, 2).toLowerCase();
+    if (isUiLang(code)) return code;
+  }
+  return DEFAULT_UI_LANG;
+}
+
+async function applyBrowserLanguage(userId: string): Promise<void> {
+  const lang = preferredUiLang((await headers()).get("accept-language"));
+  if (lang !== DEFAULT_UI_LANG) await setUiLanguage(userId, lang);
+}
+
 export async function setUiLanguage(userId: string, lang: UiLang): Promise<void> {
   await query((sql) => sql`select set_ui_language(${userId}, ${lang})`);
 }
@@ -388,6 +401,7 @@ export async function signUpWithGoogle(identity: GoogleIdentity): Promise<Google
     `,
   );
   if (!row.id) return { kind: "email_taken" };
+  await applyBrowserLanguage(row.id);
   return { kind: "created", session: { userId: row.id, orgId: null, propertyId: null, role: "manager", name: identity.name } };
 }
 
@@ -406,6 +420,7 @@ export async function signUpWithFacebook(identity: FacebookIdentity): Promise<Fa
   const name = identity.name || identity.email.split("@")[0];
   const [row] = await query((sql) => sql<{ id: string | null }[]>`select register_facebook_user(${name}, ${identity.email}, ${identity.id}) as id`);
   if (!row.id) return { kind: "email_taken" };
+  await applyBrowserLanguage(row.id);
   return { kind: "created", session: { userId: row.id, orgId: null, propertyId: null, role: "manager", name } };
 }
 
@@ -448,6 +463,7 @@ export async function signUpWithPassword(name: string, email: string, password: 
     (sql) => sql<{ id: string | null }[]>`select register_user(${name}, ${email}, ${hash}, ${null}, ${false}) as id`,
   );
   if (!row.id) return null;
+  await applyBrowserLanguage(row.id);
   return { userId: row.id, orgId: null, propertyId: null, role: "manager", name };
 }
 

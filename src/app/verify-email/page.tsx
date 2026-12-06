@@ -19,7 +19,7 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
   const failed = sp.sent === "failed";
   const wait = Number(sp.wait);
   return (
-    <AuthShell mode="signup" eyebrow="One last check" title="Confirm your email." intro={`We send a 6-digit code to ${maskEmail(user.email)}. It works for 10 minutes.`}>
+    <AuthShell mode="signup" eyebrow="One last check" title="Confirm your email." intro={`We email a 6-digit code to ${maskEmail(user.email)}. Each code works for 10 minutes.`}>
       <div className="auth-card">
         {sp.sent === "1" && (
           <div className="note n-info" role="status" data-testid="code-sent"><Icon name="mail" />Code sent. Check your inbox, and the spam folder too.</div>
@@ -32,12 +32,12 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
           <div className="note n-warn" role="status"><Icon name="clock" />A code was just sent. You can ask for another one in {wait} seconds.</div>
         )}
         {!sp.sent && !sp.wait && (
-          <div className="note n-info" role="status"><Icon name="info" />Press &ldquo;Send me a code&rdquo; and type the 6 digits from the email below.</div>
+          <div className="note n-info" role="status"><Icon name="info" />Type the 6 digits from our latest email. No email, or the code expired? Press &ldquo;Send a new code&rdquo;.</div>
         )}
         <CodeForm action={verifyCodeAction} submit="Confirm my email" testId="verify-form" />
         <div className="flex flex-wrap items-center gap-2">
           <form action={resendVerifyAction} className="flex-1">
-            <button className="btn btn-block" data-testid="code-resend"><Icon name="mail" className="ico-s" />{sp.sent || sp.wait ? "Send a new code" : "Send me a code"}</button>
+            <button className="btn btn-block" data-testid="code-resend"><Icon name="mail" className="ico-s" />Send a new code</button>
           </form>
           <form action={logoutAction}><button className="btn btn-ghost">Log out</button></form>
         </div>

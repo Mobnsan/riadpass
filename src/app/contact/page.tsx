@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LegalFooter, SiteNav } from "@/components/legal";
 import { currentUser } from "@/lib/auth";
+import { BUSINESS, phoneHref } from "@/lib/business";
 import { isSupportTopic, SUPPORT_TOPICS } from "@/lib/privacy";
 import { ContactForm } from "./ContactForm";
 
@@ -21,6 +22,9 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
             <li><b>Managers:</b> you can delete your business account yourself on the Account page.</li>
             <li><b>Data requests</b> are free. We may ask you to prove who you are before we share or delete anything.</li>
           </ul>
+          {BUSINESS.phone && (
+            <p className="text-[14px]">Phone and WhatsApp: <a href={phoneHref(BUSINESS.phone)} dir="ltr" className="font-medium">{BUSINESS.phone}</a></p>
+          )}
           <p className="text-[13.5px] muted">See also the <Link href="/privacy#rights">privacy policy</Link> and the <Link href="/refunds">refund policy</Link>.</p>
         </div>
         <ContactForm

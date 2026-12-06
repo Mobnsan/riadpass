@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { looksLikePhone } from "@/lib/phone";
 import { createOrganization } from "@/lib/accounts";
 import { needsEmailVerification, requireUser, updateSession } from "@/lib/auth";
 import { PLAN_CODES } from "@/lib/plans";
@@ -13,7 +14,7 @@ const schema = z.object({
   name: z.string().trim().min(2, "Enter the property name").max(120),
   city: z.string().trim().min(2, "Enter the city").max(80),
   address: z.string().trim().max(200),
-  phone: z.string().trim().max(40),
+  phone: z.string().trim().max(40).refine(looksLikePhone, "Enter a valid phone number"),
   plan: z.enum(PLAN_CODES, { message: "Choose a plan" }),
 });
 

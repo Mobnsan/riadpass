@@ -6,9 +6,7 @@ type T = (key: string, vars?: Record<string, string | number>) => string;
 const same: T = (k, vars) => (vars ? k.replace(/\{(\w+)\}/g, (m, n: string) => String(vars[n] ?? m)) : k);
 
 export function PlanPrice({ plan, t = same }: { plan: Plan; t?: T }) {
-  return plan.monthlyPriceMad === 0 ? (
-    <span className="text-[26px] font-semibold tracking-[-0.03em]">{t("Free")}</span>
-  ) : (
+  return (
     <span>
       <span className="text-[26px] font-semibold tracking-[-0.03em]">{plan.monthlyPriceMad} MAD</span>
       <span className="text-[13px] muted"> / {t("month")}</span>

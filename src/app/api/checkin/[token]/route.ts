@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { currentUser } from "@/lib/auth";
+import { ipFromHeaders } from "@/lib/forwarded";
 import { resolveLink, submitCheckin } from "@/lib/checkin";
 import { submissionSchema } from "@/lib/domain";
 
@@ -25,7 +26,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const state = await resolveLink(token);
   const user = await currentUser();
   const viaReception = state.kind === "ok" && !!user && !user.suspended && user.propertyId === state.property.id;
-  const ip = request.headers.get("cf-connecting-ip") ?? (request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown");
+  const ip = ipFromHeaders(request.headers);
 
   const result = await submitCheckin(token, parsed.data, { ip, viaReception });
   if (result.ok) return NextResponse.json({ reference: result.reference }, { status: 201 });

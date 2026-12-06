@@ -13,7 +13,25 @@ function cookieHeader(request: NextRequest, changes: Record<string, string | nul
   return headers;
 }
 
+const SECURITY_HEADERS: Record<string, string> = {
+  "strict-transport-security": "max-age=31536000",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "content-security-policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(self), microphone=(), geolocation=(), payment=(), usb=()",
+};
+
+function secured(response: NextResponse): NextResponse {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) if (!response.headers.has(name)) response.headers.set(name, value);
+  return response;
+}
+
 export async function middleware(request: NextRequest) {
+  return secured(await handle(request));
+}
+
+async function handle(request: NextRequest): Promise<NextResponse> {
   const refresh = request.cookies.get(REFRESH_COOKIE)?.value;
   if (!refresh) return NextResponse.next();
   if (await readSessionToken(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.next();
