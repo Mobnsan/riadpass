@@ -35,8 +35,8 @@ export async function codeChallenge(verifier: string): Promise<string> {
   return base64url(new Uint8Array(digest));
 }
 
-export async function startGoogleFlow(clientId: string, redirectUri: string, mode: FlowMode, remember = true): Promise<{ url: string; flow: GoogleFlow }> {
-  const flow: GoogleFlow = { state: randomToken(), nonce: randomToken(), verifier: randomToken(), mode, remember };
+export async function startGoogleFlow(clientId: string, redirectUri: string, mode: FlowMode, remember = true, statePrefix: (state: string) => string = (x) => x): Promise<{ url: string; flow: GoogleFlow }> {
+  const flow: GoogleFlow = { state: statePrefix(randomToken()), nonce: randomToken(), verifier: randomToken(), mode, remember };
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri,

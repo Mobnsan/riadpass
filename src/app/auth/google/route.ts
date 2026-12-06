@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { currentUser, secret } from "@/lib/auth";
 import { FLOW_COOKIE, flowCookieOptions, type FlowMode, googleConfig, sealFlow, startGoogleFlow } from "@/lib/google";
+import { googleRedirectOrigin, relayState } from "@/lib/forwarded";
 import { appOrigin } from "@/lib/url";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
     if (!user) return NextResponse.redirect(`${origin}/login`);
     if (user.role !== "manager" || !user.orgId) return NextResponse.redirect(`${origin}/app/account?google=managers_only`);
   }
-  const { url, flow } = await startGoogleFlow(config.clientId, `${origin}/auth/google/callback`, mode, request.nextUrl.searchParams.get("remember") !== "0");
+  const { url, flow } = await startGoogleFlow(config.clientId, `${googleRedirectOrigin(origin)}/auth/google/callback`, mode, request.nextUrl.searchParams.get("remember") !== "0", (state) => relayState(origin, state));
   const response = NextResponse.redirect(url);
   response.headers.set("cache-control", "no-store");
   response.cookies.set(FLOW_COOKIE, await sealFlow(flow, secret()), flowCookieOptions());

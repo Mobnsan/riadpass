@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createResetToken, currentUser, issueSessionCookies, RESET_COOKIE, REFRESH_COOKIE, resetCookieOptions, linkGoogle, secret, signInWithGoogle, signUpWithGoogle, type TokenSession } from "@/lib/auth";
 import { exchangeCode, FLOW_COOKIE, flowCookieOptions, type FlowMode, type GoogleIdentity, googleConfig, openFlow, verifyGoogleIdToken } from "@/lib/google";
+import { googleRedirectOrigin, relayTarget } from "@/lib/forwarded";
 import { appOrigin } from "@/lib/url";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,15 @@ async function signedIn(request: NextRequest, origin: string, session: TokenSess
 export async function GET(request: NextRequest) {
   const origin = await appOrigin();
   const params = request.nextUrl.searchParams;
-  const flow = await openFlow(request.cookies.get(FLOW_COOKIE)?.value, secret());
+  const flowCookie = request.cookies.get(FLOW_COOKIE)?.value;
+  const relayHost = relayTarget(params.get("state"));
+  if (!flowCookie && relayHost && new URL(origin).host !== relayHost) {
+    const response = NextResponse.redirect(`https://${relayHost}/auth/google/callback?${params}`);
+    response.headers.set("cache-control", "no-store");
+    response.headers.set("referrer-policy", "no-referrer");
+    return response;
+  }
+  const flow = await openFlow(flowCookie, secret());
   const back = BACK[flow?.mode ?? "login"];
   const fail = (reason: string, to = back) => redirectTo(`${origin}${to}?google=${reason}`);
 
@@ -36,7 +45,7 @@ export async function GET(request: NextRequest) {
 
   let identity: GoogleIdentity;
   try {
-    const idToken = await exchangeCode(config, code, flow.verifier, `${origin}/auth/google/callback`);
+    const idToken = await exchangeCode(config, code, flow.verifier, `${googleRedirectOrigin(origin)}/auth/google/callback`);
     identity = await verifyGoogleIdToken(idToken, { clientId: config.clientId, nonce: flow.nonce });
   } catch (error) {
     console.error("Google sign-in failed", error instanceof Error ? error.message : error);
