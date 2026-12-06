@@ -1,5 +1,12 @@
 export const DICTIONARY: Record<"fr" | "ar", Record<string, string>> = {
   fr: {
+    "Google is your only way in, so it can't be disconnected.": "Google est votre seul accès : il ne peut pas être déconnecté.",
+    "Facebook sign-in": "Connexion Facebook",
+    "Connected. You can log in with Facebook.": "Connecté. Vous pouvez vous connecter avec Facebook.",
+    "Connect Facebook": "Connecter Facebook",
+    "Facebook sign-in isn't set up on this site yet.": "La connexion Facebook n’est pas encore configurée sur ce site.",
+    "Disconnect Facebook": "Déconnecter Facebook",
+    "Facebook is your only way in, so it can't be disconnected.": "Facebook est votre seul accès : il ne peut pas être déconnecté.",
     "Delete account": "Supprimer le compte",
     "This deletes {business} for good: every property, guest form, staff account and log. It can't be undone. Download any STDN files you still need first.": "Cela supprime {business} définitivement : chaque établissement, fiche client, compte du personnel et historique. C’est irréversible. Téléchargez d’abord les fichiers STDN dont vous avez encore besoin.",
     "The name didn't match. Nothing was deleted.": "Le nom ne correspond pas. Rien n’a été supprimé.",
@@ -597,6 +604,13 @@ export const DICTIONARY: Record<"fr" | "ar", Record<string, string>> = {
     "Printed on police bulletins.": "Imprimé sur les bulletins de police.",
   },
   ar: {
+    "Google is your only way in, so it can't be disconnected.": "Google هو وسيلة دخولك الوحيدة، لذا لا يمكن فصله.",
+    "Facebook sign-in": "الدخول عبر Facebook",
+    "Connected. You can log in with Facebook.": "مرتبط. يمكنك تسجيل الدخول عبر Facebook.",
+    "Connect Facebook": "ربط Facebook",
+    "Facebook sign-in isn't set up on this site yet.": "الدخول عبر Facebook غير مُعدّ على هذا الموقع بعد.",
+    "Disconnect Facebook": "فصل Facebook",
+    "Facebook is your only way in, so it can't be disconnected.": "Facebook هو وسيلة دخولك الوحيدة، لذا لا يمكن فصله.",
     "Delete account": "حذف الحساب",
     "This deletes {business} for good: every property, guest form, staff account and log. It can't be undone. Download any STDN files you still need first.": "سيؤدي هذا إلى حذف {business} نهائيًا: كل المؤسسات وبطاقات النزلاء وحسابات الموظفين والسجلات. لا يمكن التراجع عن ذلك. حمّل أولًا ملفات STDN التي ما زلت تحتاجها.",
     "The name didn't match. Nothing was deleted.": "الاسم غير مطابق. لم يُحذف أي شيء.",

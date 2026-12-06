@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { query, withOrg } from "./db";
 import { mailReady } from "./mailer";
+import type { FacebookIdentity } from "./facebook";
 import type { GoogleIdentity } from "./google";
 import { DEFAULT_UI_LANG, isUiLang, type UiLang } from "./ui-lang";
 export { MIN_PASSWORD_LENGTH } from "./auth-rules";
@@ -385,6 +386,57 @@ export async function signUpWithGoogle(identity: GoogleIdentity): Promise<Google
   return { kind: "created", session: { userId: row.id, orgId: null, propertyId: null, role: "manager", name: identity.name } };
 }
 
+export async function signInWithFacebook(identity: FacebookIdentity): Promise<TokenSession | null> {
+  const [user] = await query(
+    (sql) => sql<{ user_id: string; organization_id: string | null; role: Role; name: string }[]>`select * from find_user_for_facebook(${identity.id})`,
+  );
+  if (!user) return null;
+  return { userId: user.user_id, orgId: user.organization_id, propertyId: null, role: user.role, name: user.name };
+}
+
+export type FacebookSignup = { kind: "created"; session: TokenSession } | { kind: "email_taken" } | { kind: "no_email" };
+
+export async function signUpWithFacebook(identity: FacebookIdentity): Promise<FacebookSignup> {
+  if (!identity.email) return { kind: "no_email" };
+  const name = identity.name || identity.email.split("@")[0];
+  const [row] = await query((sql) => sql<{ id: string | null }[]>`select register_facebook_user(${name}, ${identity.email}, ${identity.id}) as id`);
+  if (!row.id) return { kind: "email_taken" };
+  return { kind: "created", session: { userId: row.id, orgId: null, propertyId: null, role: "manager", name } };
+}
+
+export async function linkFacebook(session: { userId: string; orgId: string }, identity: FacebookIdentity): Promise<LinkResult> {
+  try {
+    await withOrg(session.orgId, async (tx) => {
+      await tx`update users set facebook_id = ${identity.id} where id = ${session.userId} and role = 'manager'`;
+      await tx`
+        insert into audit_log (organization_id, user_id, action, target_type, target_id, detail)
+        values (${session.orgId}, ${session.userId}, 'facebook_linked', 'user', ${session.userId}, ${tx.json({ how: "account page" })})`;
+    });
+    return "linked";
+  } catch (error) {
+    if ((error as { code?: string }).code === "23505") return "taken";
+    throw error;
+  }
+}
+
+export async function unlinkFacebook(session: StaffSession): Promise<boolean> {
+  return withOrg(session.orgId, async (tx) => {
+    const rows = await tx`
+      update users set facebook_id = null
+      where id = ${session.userId} and facebook_id is not null and (password_hash is not null or google_sub is not null)
+      returning id`;
+    if (rows.length === 0) return false;
+    await tx`
+      insert into audit_log (organization_id, user_id, action, target_type, target_id)
+      values (${session.orgId}, ${session.userId}, 'facebook_unlinked', 'user', ${session.userId})`;
+    return true;
+  });
+}
+
+export function passwordSignupEnabled(): boolean {
+  return process.env.PASSWORD_SIGNUP === "1";
+}
+
 export async function signUpWithPassword(name: string, email: string, password: string): Promise<TokenSession | null> {
   const hash = await hashPassword(password);
   const [row] = await query(
@@ -461,7 +513,7 @@ export async function unlinkGoogle(session: StaffSession): Promise<boolean> {
   return withOrg(session.orgId, async (tx) => {
     const rows = await tx`
       update users set google_sub = null
-      where id = ${session.userId} and google_sub is not null and password_hash is not null
+      where id = ${session.userId} and google_sub is not null and (password_hash is not null or facebook_id is not null)
       returning id`;
     if (rows.length === 0) return false;
     await tx`
@@ -481,13 +533,13 @@ export async function changePassword(session: StaffSession, newPassword: string)
   });
 }
 
-export type Account = { name: string; email: string; role: Role; hasPassword: boolean; googleLinked: boolean };
+export type Account = { name: string; email: string; role: Role; hasPassword: boolean; googleLinked: boolean; facebookLinked: boolean };
 
 export async function getAccount(session: StaffSession): Promise<Account> {
   const [row] = await withOrg(session.orgId, (tx) =>
-    tx<{ name: string; email: string; role: Role; has_password: boolean; google_linked: boolean }[]>`
-      select name, email, role, password_hash is not null as has_password, google_sub is not null as google_linked
+    tx<{ name: string; email: string; role: Role; has_password: boolean; google_linked: boolean; facebook_linked: boolean }[]>`
+      select name, email, role, password_hash is not null as has_password, google_sub is not null as google_linked, facebook_id is not null as facebook_linked
       from users where id = ${session.userId}`,
   );
-  return { name: row.name, email: row.email, role: row.role, hasPassword: row.has_password, googleLinked: row.google_linked };
+  return { name: row.name, email: row.email, role: row.role, hasPassword: row.has_password, googleLinked: row.google_linked, facebookLinked: row.facebook_linked };
 }

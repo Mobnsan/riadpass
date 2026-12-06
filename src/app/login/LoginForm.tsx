@@ -3,35 +3,22 @@
 import { useActionState, useRef } from "react";
 import { GoogleDivider } from "@/components/auth-shell";
 import { Field } from "@/components/field";
-import { GoogleMark } from "@/components/icons";
+import { SocialButtons } from "@/components/social-buttons";
 import { loginAction } from "./actions";
 
-export function LoginForm({ googleEnabled, googleError }: { googleEnabled: boolean; googleError?: string }) {
+export function LoginForm({ googleEnabled, facebookEnabled = false, googleError }: { googleEnabled: boolean; facebookEnabled?: boolean; googleError?: string }) {
   const [state, action, pending] = useActionState(loginAction, { error: "" });
   const remember = useRef<HTMLInputElement>(null);
+  const social = googleEnabled || facebookEnabled;
   return (
     <form action={action} className="auth-card">
-      {googleEnabled && (
-        <>
-          <a
-            href="/auth/google"
-            className="btn btn-lg btn-block"
-            data-testid="google-login"
-            onClick={(e) => {
-              e.currentTarget.href = remember.current?.checked === false ? "/auth/google?remember=0" : "/auth/google";
-            }}
-          >
-            <GoogleMark />
-            Continue with Google
-          </a>
-          <GoogleDivider label="or with your email" />
-        </>
-      )}
+      <SocialButtons google={googleEnabled} facebook={facebookEnabled} mode="login" rememberRef={remember} />
       {googleError && (
         <div className="note n-bad" role="alert" data-testid="google-error">
           {googleError}
         </div>
       )}
+      {social && <GoogleDivider label="Receptionists: email and password" />}
       <Field name="email" label="Email" type="email" icon="mail" autoComplete="email" required defaultValue={state.email} placeholder="you@yourriad.com" />
       <Field name="password" label="Password" type="password" icon="lock" reveal autoComplete="current-password" required placeholder="Your password" />
       <label className="flex items-start gap-2.5 text-[13.5px]">

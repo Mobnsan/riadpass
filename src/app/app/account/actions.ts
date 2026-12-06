@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { endSession, requireStaff, requireUser, setUiLanguage, signOutOtherDevices, unlinkGoogle } from "@/lib/auth";
+import { endSession, requireStaff, requireUser, setUiLanguage, signOutOtherDevices, unlinkFacebook, unlinkGoogle } from "@/lib/auth";
 import { deleteOwnAccount } from "@/lib/privacy";
 import { isUiLang } from "@/lib/ui-lang";
 
@@ -33,4 +33,10 @@ export async function deleteAccountAction(form: FormData) {
   if (result !== "deleted") redirect(`/app/account?delete=${result}#delete-account`);
   await endSession();
   redirect("/login?deleted=1");
+}
+
+export async function unlinkFacebookAction() {
+  const session = await requireStaff();
+  const done = await unlinkFacebook(session);
+  redirect(`/app/account?facebook=${done ? "unlinked" : "unlink_blocked"}`);
 }

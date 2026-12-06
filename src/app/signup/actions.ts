@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { rateLimit, signUpWithPassword, startSession } from "@/lib/auth";
+import { passwordSignupEnabled, rateLimit, signUpWithPassword, startSession } from "@/lib/auth";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-rules";
 import { checkEmail, emailProblem } from "@/lib/email-check";
 import { sendCode } from "@/lib/email-codes";
@@ -20,6 +20,7 @@ const schema = z.object({
 });
 
 export async function signupAction(_prev: SignupState, form: FormData): Promise<SignupState> {
+  if (!passwordSignupEnabled()) return { error: "Sign up with Google or Facebook." };
   const raw = Object.fromEntries(form) as Record<string, string>;
   const values = { name: String(raw.name ?? ""), email: String(raw.email ?? "") };
   const parsed = schema.safeParse(raw);

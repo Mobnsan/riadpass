@@ -29,7 +29,7 @@ export default defineConfig({
       ...(process.env.GOOGLE_CLIENT_ID ? { GOOGLE_CLIENT_ID: bindings.secret(), GOOGLE_CLIENT_SECRET: bindings.secret() } : {}),
       ...(process.env.PLATFORM_ADMIN_EMAILS ? { PLATFORM_ADMIN_EMAILS: bindings.secret() } : {}),
       ...(process.env.TEST_EMAIL_DOMAINS ? { TEST_EMAIL_DOMAINS: bindings.secret() } : {}),
-      ...Object.fromEntries(["RESEND_API_KEY", "BREVO_API_KEY", "CF_EMAIL_API_TOKEN", "CF_EMAIL_ACCOUNT_ID", "MAIL_FROM", "MAIL_OUTBOX"].filter((name) => process.env[name]).map((name) => [name, bindings.secret()])),
+      ...Object.fromEntries(["RESEND_API_KEY", "BREVO_API_KEY", "CF_EMAIL_API_TOKEN", "CF_EMAIL_ACCOUNT_ID", "MAIL_FROM", "MAIL_OUTBOX", "FACEBOOK_APP_ID", "FACEBOOK_APP_SECRET", "PASSWORD_SIGNUP"].filter((name) => process.env[name]).map((name) => [name, bindings.secret()])),
     },
   }),
 });

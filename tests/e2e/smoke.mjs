@@ -420,6 +420,61 @@ async function googleSignIn(browser) {
   await staff.close();
 }
 
+async function facebookSignIn(browser) {
+  console.log("Facebook sign-in for managers");
+  const context = await browser.newContext({ ...devices["iPhone 13"], locale: "en-GB" });
+  const page = await context.newPage();
+  await page.goto(`${BASE}/login`);
+  const button = page.getByTestId("facebook-login");
+  if (!(await button.count())) {
+    check("login works without Facebook set up", await visible(page.getByLabel("Email")));
+    await context.close();
+    return;
+  }
+  check("login page offers Facebook", await visible(button));
+  check("login page tells receptionists to use their password", await visible(page.getByText("Receptionists: email and password")));
+  let seen = null;
+  let reply = () => ({});
+  await context.route(/\/auth\/facebook(\?.*)?$/, async (route) => {
+    const response = await route.fetch({ maxRedirects: 0 });
+    seen = new URL(response.headers().location);
+    const back = new URL(`${BASE}/auth/facebook/callback`);
+    for (const [key, value] of Object.entries(reply(seen))) back.searchParams.set(key, value);
+    await route.fulfill({ status: 302, headers: { ...response.headers(), location: back.toString() } });
+  });
+  reply = (u) => ({ state: u.searchParams.get("state"), error: "access_denied" });
+  await button.click();
+  await page.waitForURL(/facebook=cancelled/);
+  const params = seen.searchParams;
+  check("Facebook asks only for the name and email", seen.hostname === "www.facebook.com" && params.get("scope") === "public_profile,email");
+  check("Facebook request uses state and PKCE", !!params.get("state") && params.get("code_challenge_method") === "S256");
+  check("Facebook sends people back to the callback", params.get("redirect_uri") === `${BASE}/auth/facebook/callback`);
+  check("cancelled Facebook sign-in is explained", await visible(page.getByTestId("google-error").getByText("Facebook sign-in was cancelled")));
+  reply = () => ({ state: "forged-state", code: "x" });
+  await page.getByTestId("facebook-login").click();
+  await page.waitForURL(/facebook=expired/);
+  check("forged Facebook state is rejected", page.url().includes("facebook=expired"));
+  reply = (u) => ({ state: u.searchParams.get("state"), code: "made-up-code" });
+  await page.getByTestId("facebook-login").click();
+  await page.waitForURL(/facebook=failed/, { timeout: 30000 });
+  check("a code Facebook never issued does not log in", (await context.cookies()).every((c) => c.name !== "rp_session"));
+  await page.goto(`${BASE}/signup`);
+  check("sign-up offers Facebook", await visible(page.getByTestId("facebook-signup")));
+  check("sign-up asks for consent next to the buttons", await visible(page.getByText(/Continuing creates your account/)));
+  await staffLogin(page, "karim@dar-zitoun.test");
+  await page.goto(`${BASE}/app/account`);
+  check("manager can connect Facebook from the account page", await visible(page.getByTestId("facebook-card").getByRole("link", { name: "Connect Facebook" })));
+  await context.close();
+  const staff = await browser.newContext({ locale: "en-GB" });
+  const desk = await staff.newPage();
+  await staffLogin(desk, "salma@dar-zitoun.test");
+  await desk.goto(`${BASE}/app/account`);
+  check("receptionists don't see Facebook", (await desk.getByTestId("facebook-card").count()) === 0);
+  await desk.goto(`${BASE}/auth/facebook?mode=link`);
+  check("receptionist cannot start a Facebook connection", desk.url().includes("facebook=managers_only"));
+  await staff.close();
+}
+
 async function latestCode(email) {
   const dbUrl = process.env.MIGRATION_DATABASE_URL;
   if (!dbUrl) return null;
@@ -1035,6 +1090,7 @@ try {
   await stdnExport(browser, reference);
   await isolation(browser);
   await googleSignIn(browser);
+  await facebookSignIn(browser);
   await accounts(browser);
   await interfaceLanguage(browser);
   await passwordReset(browser);

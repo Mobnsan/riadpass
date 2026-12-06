@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { GoogleMark, Icon, type IconName } from "@/components/icons";
+import { FacebookMark, GoogleMark, Icon, type IconName } from "@/components/icons";
+import { facebookConfig } from "@/lib/facebook";
 import { getAccount, otherSignedInDevices, requireStaff } from "@/lib/auth";
 import { getT } from "@/lib/staff-t";
 import { UI_LANGUAGE_NAMES, UI_LANGUAGES } from "@/lib/ui-lang";
 import { googleConfig } from "@/lib/google";
 import { logoutAction } from "../../login/actions";
 import { RenameOrganizationForm } from "../manage-forms";
-import { deleteAccountAction, setLanguageAction, signOutOthersAction, unlinkGoogleAction } from "./actions";
+import { deleteAccountAction, setLanguageAction, signOutOthersAction, unlinkFacebookAction, unlinkGoogleAction } from "./actions";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -22,13 +23,25 @@ const MESSAGES: Record<string, { tone: "n-info" | "n-bad"; text: string }> = {
   failed: { tone: "n-bad", text: "Google didn't confirm your account. Try again." },
   unavailable: { tone: "n-bad", text: "Google sign-in isn't set up on this site yet." },
   managers_only: { tone: "n-bad", text: "Google sign-in is for managers only." },
-  unlink_blocked: { tone: "n-bad", text: "Set a password before disconnecting Google, or you won't be able to log in." },
+  unlink_blocked: { tone: "n-bad", text: "Connect Facebook or set a password before disconnecting Google, or you won't be able to log in." },
 };
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ google?: string; password?: string; language?: string; devices?: string; delete?: string }> }) {
+const FACEBOOK_MESSAGES: Record<string, { tone: "n-info" | "n-bad"; text: string }> = {
+  linked: { tone: "n-info", text: "Facebook is connected. Next time, you can use “Continue with Facebook” on the login page." },
+  unlinked: { tone: "n-info", text: "Facebook is disconnected." },
+  taken: { tone: "n-bad", text: "That Facebook account is already connected to another RiadPass account." },
+  cancelled: { tone: "n-bad", text: "Facebook sign-in was cancelled. Nothing was changed." },
+  expired: { tone: "n-bad", text: "That took too long. Try connecting again." },
+  failed: { tone: "n-bad", text: "Facebook didn't confirm your account. Try again." },
+  unavailable: { tone: "n-bad", text: "Facebook sign-in isn't set up on this site yet." },
+  managers_only: { tone: "n-bad", text: "Facebook sign-in is for managers only." },
+  unlink_blocked: { tone: "n-bad", text: "Connect Google or set a password before disconnecting Facebook, or you won't be able to log in." },
+};
+
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ google?: string; facebook?: string; password?: string; language?: string; devices?: string; delete?: string }> }) {
   const session = await requireStaff();
   const { t, lang } = await getT();
-  const [account, { google, password, language, devices, delete: deleteResult }, otherDevices] = await Promise.all([getAccount(session), searchParams, otherSignedInDevices(session.userId)]);
+  const [account, { google, facebook, password, language, devices, delete: deleteResult }, otherDevices] = await Promise.all([getAccount(session), searchParams, otherSignedInDevices(session.userId)]);
   const message =
     password === "changed"
       ? { tone: "n-info" as const, text: "Your password has been changed." }
@@ -36,10 +49,13 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         ? { tone: "n-info" as const, text: devices === "1" ? t("Signed out 1 other device.") : t("Signed out {n} other devices.", { n: Number(devices) || 0 }) }
         : language === "saved"
         ? { tone: "n-info" as const, text: "Language saved." }
-        : google
+        : facebook
+          ? FACEBOOK_MESSAGES[facebook]
+          : google
           ? MESSAGES[google]
           : undefined;
   const googleReady = googleConfig() !== null;
+  const facebookReady = facebookConfig() !== null;
 
   return (
     <>
@@ -130,11 +146,36 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
               {account.role === "manager" && account.googleLinked && (
                 <form action={unlinkGoogleAction} className="flex flex-col gap-2">
-                  <button className="btn self-start" disabled={!account.hasPassword}>{t("Disconnect Google")}</button>
-                  {!account.hasPassword && <p className="text-[13px] muted">{t("You have no password, so Google is your only way in. It can't be disconnected.")}</p>}
+                  <button className="btn self-start" disabled={!account.hasPassword && !account.facebookLinked}>{t("Disconnect Google")}</button>
+                  {!account.hasPassword && !account.facebookLinked && <p className="text-[13px] muted">{t("Google is your only way in, so it can't be disconnected.")}</p>}
                 </form>
               )}
             </section>
+
+            {account.role === "manager" && (
+              <section className="card flex flex-col gap-4" data-testid="facebook-card">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-[var(--line)] bg-white"><FacebookMark /></span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="h2">{t("Facebook sign-in")}</h2>
+                    <p className="text-[13px] muted">{account.facebookLinked ? t("Connected. You can log in with Facebook.") : t("Not connected yet.")}</p>
+                  </div>
+                  {account.facebookLinked && <span className="pill s-confirmed">{t("Connected")}</span>}
+                </div>
+                {!account.facebookLinked &&
+                  (facebookReady ? (
+                    <a href="/auth/facebook?mode=link" className="btn btn-lg self-start"><FacebookMark />{t("Connect Facebook")}</a>
+                  ) : (
+                    <p className="note n-warn"><Icon name="info" />{t("Facebook sign-in isn't set up on this site yet.")}</p>
+                  ))}
+                {account.facebookLinked && (
+                  <form action={unlinkFacebookAction} className="flex flex-col gap-2">
+                    <button className="btn self-start" disabled={!account.hasPassword && !account.googleLinked}>{t("Disconnect Facebook")}</button>
+                    {!account.hasPassword && !account.googleLinked && <p className="text-[13px] muted">{t("Facebook is your only way in, so it can't be disconnected.")}</p>}
+                  </form>
+                )}
+              </section>
+            )}
           </div>
 
           <div className="flex flex-col gap-[22px]">

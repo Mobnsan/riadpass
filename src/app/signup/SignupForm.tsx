@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useFormAction } from "@/components/use-form-action";
 import { GoogleDivider } from "@/components/auth-shell";
 import { EmailSuggestion, Field } from "@/components/field";
-import { GoogleMark } from "@/components/icons";
+import { SocialButtons } from "@/components/social-buttons";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-rules";
 import { signupAction } from "./actions";
 
-export function SignupForm({ googleEnabled, notice }: { googleEnabled: boolean; notice?: { tone: "n-info" | "n-bad"; text: string } }) {
+export function SignupForm({ googleEnabled, facebookEnabled, passwordEnabled, notice }: { googleEnabled: boolean; facebookEnabled: boolean; passwordEnabled: boolean; notice?: { tone: "n-info" | "n-bad"; text: string } }) {
   const [state, action, pending] = useFormAction(signupAction, {});
   const err = (f: string) => state.fields?.[f];
   return (
@@ -19,16 +19,12 @@ export function SignupForm({ googleEnabled, notice }: { googleEnabled: boolean; 
         <li><span>3</span>Your plan</li>
       </ol>
       {notice && <div className={`note ${notice.tone}`} role="alert" data-testid="signup-notice">{notice.text}</div>}
-      {googleEnabled && (
+      <SocialButtons google={googleEnabled} facebook={facebookEnabled} mode="signup" />
+      {!googleEnabled && !facebookEnabled && !passwordEnabled && <div className="note n-warn" role="status">Sign-up isn&apos;t open on this site yet.</div>}
+      {!passwordEnabled && <p className="text-[13px] muted">Receptionists don&apos;t sign up: your manager creates your account in RiadPass and gives you your login.</p>}
+      {(googleEnabled || facebookEnabled) && passwordEnabled && <GoogleDivider label="or with your email" />}
+      {passwordEnabled && (
         <>
-          <a href="/auth/google?mode=signup" className="btn btn-lg btn-block" data-testid="google-signup">
-            <GoogleMark />
-            Sign up with Google
-          </a>
-          <p className="-mt-1 text-[12.5px] muted">By signing up with Google you confirm you&apos;re 18 or older and accept the <Link href="/terms" target="_blank">terms</Link> and <Link href="/privacy" target="_blank">privacy policy</Link>.</p>
-          <GoogleDivider label="or with your email" />
-        </>
-      )}
       <Field name="name" label="Your name" icon="user" placeholder="Amina El Fassi" autoComplete="name" defaultValue={state.values?.name} error={err("name")} />
       <Field name="email" label="Email" type="email" icon="mail" placeholder="you@yourriad.com" autoComplete="email" defaultValue={state.values?.email} error={err("email")} />
       <EmailSuggestion suggestion={state.suggestion} warned={state.warned} />
@@ -43,6 +39,8 @@ export function SignupForm({ googleEnabled, notice }: { googleEnabled: boolean; 
       {err("terms") && <span className="err-msg -mt-2">{err("terms")}</span>}
       {state.error && <div className="note n-bad" role="alert">{state.error}</div>}
       <button className="btn btn-p btn-lg btn-block" disabled={pending}>{pending ? "Creating your account…" : "Create account"}</button>
+        </>
+      )}
     </form>
   );
 }

@@ -70,7 +70,6 @@ export async function GET(request: NextRequest) {
 
   const existing = await signInWithGoogle(identity);
   if (existing) return signedIn(request, origin, existing, "/app", flow.remember);
-  if (flow.mode === "login") return fail("no_account", "/signup");
 
   const created = await signUpWithGoogle(identity);
   if (created.kind === "email_taken") return fail("email_taken");
