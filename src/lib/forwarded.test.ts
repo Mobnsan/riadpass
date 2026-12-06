@@ -38,13 +38,16 @@ describe("ipFromHeaders", () => {
     expect(ipFromHeaders(h({ "cf-connecting-ip": "41.250.1.2", "x-real-ip": "1.1.1.1" }))).toBe("41.250.1.2");
   });
   it("uses the visitor address passed on by the trusted forwarder", () => {
-    expect(ipFromHeaders(h({ "cf-connecting-ip": "2a06:98c0:3600::103", "cf-worker": "fromza.com", "x-real-ip": "41.250.1.2" }))).toBe("41.250.1.2");
-    expect(ipFromHeaders(h({ "cf-connecting-ip": "2a06:98c0:3600::103", "cf-worker": "fromza.com", "x-forwarded-for": "41.250.1.2, 2a06:98c0:3600::103" }))).toBe("41.250.1.2");
+    expect(ipFromHeaders(h({ "cf-connecting-ip": "2a06:98c0:3600::103", "cf-worker": "fromza.com", "x-riadpass-visitor-ip": "41.250.1.2" }))).toBe("41.250.1.2");
+    expect(ipFromHeaders(h({ "cf-connecting-ip": "2a06:98c0:3600::103", "cf-worker": "fromza.com", "x-riadpass-visitor-ip": "2A02:4780:1::5" }))).toBe("2a02:4780:1::5");
   });
   it("ignores forwarded addresses from any other worker", () => {
-    expect(ipFromHeaders(h({ "cf-connecting-ip": "2a06:98c0:3600::103", "cf-worker": "evil.example", "x-real-ip": "41.250.1.2" }))).toBe("2a06:98c0:3600::103");
+    expect(ipFromHeaders(h({ "cf-connecting-ip": "2a06:98c0:3600::103", "cf-worker": "evil.example", "x-riadpass-visitor-ip": "41.250.1.2" }))).toBe("2a06:98c0:3600::103");
+  });
+  it("ignores the header when the request did not come through a worker", () => {
+    expect(ipFromHeaders(h({ "cf-connecting-ip": "41.250.1.2", "x-riadpass-visitor-ip": "9.9.9.9" }))).toBe("41.250.1.2");
   });
   it("ignores values that are not addresses", () => {
-    expect(ipFromHeaders(h({ "cf-connecting-ip": "2a06:98c0:3600::103", "cf-worker": "fromza.com", "x-real-ip": "hello" }))).toBe("2a06:98c0:3600::103");
+    expect(ipFromHeaders(h({ "cf-connecting-ip": "2a06:98c0:3600::103", "cf-worker": "fromza.com", "x-riadpass-visitor-ip": "hello" }))).toBe("2a06:98c0:3600::103");
   });
 });
