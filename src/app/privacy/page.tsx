@@ -25,7 +25,7 @@ export default function PrivacyPage() {
           body: (
             <>
               <p>Only the fields of the official individual guest form (bulletin individuel de logement): name, sex, date and place of birth, nationality, country of residence and address, document type and number, dates of stay, room, number of accompanying children, occupation, purpose of stay, how the stay was booked, the signature and the time of the sworn statement.</p>
-              <p>We never store a photo of an ID card or passport. When a guest scans a document, it is read on their own phone, the text is filled into the form, and the image is discarded. We also keep a one-way hash of the network address that sent the form, to stop abuse, and the language the guest chose.</p>
+              <p>We never store a photo of an ID card or passport. When a guest scans a document, it is read on their own phone, the text is filled into the form, and the image is discarded. We also keep a scrambled, non-reversible trace of the network address that sent the form, to stop abuse, and the language the guest chose.</p>
               <p>Children under 18 do not fill in a form of their own: the adult guest gives their number on the form, as the official form asks.</p>
             </>
           ),
@@ -42,7 +42,7 @@ export default function PrivacyPage() {
         {
           title: "Staff accounts",
           body: [
-            "We store the person's name, email address, role, interface language, which properties they can open, and either a password (stored only as a one-way bcrypt hash) or a link to their Google or Facebook account.",
+            "We store the person's name, email address, role, interface language, which properties they can open, and either a password (stored only in a scrambled, non-reversible form) or a link to their Google or Facebook account.",
             "With Google sign-in, RiadPass receives only the Google account ID, name and email address, and whether Google has verified that email. We ask for nothing else: no contacts, files, calendar or other Google data. This information is used only to sign the person in, and is never sold, shared for advertising, or used to train AI models. A manager can disconnect Google on their account page, and anyone can remove RiadPass's access at myaccount.google.com.",
             "With Facebook login, RiadPass receives only the Facebook account ID, name and email address. We ask for nothing else: no friends, posts or photos. It is used only to sign the person in. A manager can disconnect Facebook on their account page, and anyone can remove RiadPass in their Facebook settings under Apps and websites.",
             "For security we keep a log of important actions in each account (for example who confirmed or changed a guest form), and a record of signed-in devices so people can sign them out.",
@@ -52,7 +52,7 @@ export default function PrivacyPage() {
           title: "Who can see the data",
           body: (
             <>
-              <p>Guest forms can be seen only by the staff of the property the guest stayed at. Each business&apos;s data is kept apart by the database itself. RiadPass staff look at an account only to give support when asked, or when the law requires it.</p>
+              <p>Guest forms can be seen only by the staff of the property the guest stayed at. Each business&apos;s data is kept separate from every other business. RiadPass staff look at an account only to give support when asked, or when the law requires it.</p>
               <p>We use these service providers, each bound to protect the data and to use it only for us:</p>
               <div className="legal-scroll">
                 <table className="legal-table">
@@ -79,7 +79,7 @@ export default function PrivacyPage() {
         },
         {
           title: "Security",
-          body: "All connections use HTTPS. Passwords are hashed, sign-in sessions are short and can be revoked, and too many wrong tries are blocked. Every business's data is separated in the database by row-level security.",
+          body: "All connections use HTTPS. Passwords are never stored in readable form, sign-in sessions can be ended at any time, and repeated wrong tries are blocked. Each business's data is kept separate.",
         },
         {
           title: "Cookies",

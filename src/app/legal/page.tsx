@@ -43,8 +43,8 @@ export default function LegalNoticePage() {
         {
           title: "Hosting",
           body: [
-            "Application: Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, United States.",
-            "Database and photo storage: Neon, a Databricks company, servers in Frankfurt, Germany.",
+            "RiadPass runs on a professional cloud hosting provider, with data stored in the European Union.",
+            "The provider's name and address are given on request through the contact form.",
           ],
         },
         {
