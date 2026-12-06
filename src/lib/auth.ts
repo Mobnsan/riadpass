@@ -125,6 +125,11 @@ type ContextRow = {
 export const loadUserContext = cache(async (userId: string, propertyId: string | null): Promise<UserContext | null> => {
   const [row] = await query((sql) => sql<ContextRow[]>`select * from staff_context(${userId}, ${propertyId})`);
   if (!row) return null;
+  const email = row.email.toLowerCase();
+  const platformAdmin =
+    row.email_verified &&
+    (platformAdminEmails().includes(email) ||
+      (await query((sql) => sql<{ ok: boolean }[]>`select is_platform_admin(${email}) as ok`))[0]?.ok === true);
   return {
     userId: row.user_id,
     name: row.name,
@@ -138,7 +143,7 @@ export const loadUserContext = cache(async (userId: string, propertyId: string |
     suspended: !!row.suspended,
     propertyId: row.property_id,
     propertyCount: row.property_count,
-    platformAdmin: row.email_verified && platformAdminEmails().includes(row.email.toLowerCase()),
+    platformAdmin,
     uiLang: isUiLang(row.ui_language) ? row.ui_language : DEFAULT_UI_LANG,
     sessionVersion: row.session_version ?? 0,
   };
